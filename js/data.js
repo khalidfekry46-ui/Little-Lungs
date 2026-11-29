@@ -120,7 +120,23 @@ S.flatten = function (s) {
     reading_path: (rdg.path || []).join('>'), reading_moved_up: !!rdg.moved_up,
     graph_correct: (s.t2.answers || []).filter(a => String(a.qid).startsWith('B') && a.correct).length
   });
-  return { Roster: roster, Sessions: sessions, Placements: placements, Trials: trials, Breaths: breaths, Answers: answers, Reading: reading, Events: events, Sensors: S.sensorRows(s, base, simulated) };
+  /* DR4: one row per SUS sentence */
+  const sus = s.sus && s.sus.answers ? s.sus.answers.map((v, i) => ({ ...base, simulated, item: i + 1, statement: S.SUS[i], answer: v, positive: i % 2 === 0 })) : [];
+  /* DR3: how long live rows took to be stored in the Sheet (tablet clock, from the event to the Sheet's reply) */
+  const lv = (s.sync && s.sync.live_delays) || [];
+  const U = S.util;
+  Object.assign(sessions[0], {
+    sus_score: s.sus ? s.sus.score : null,
+    cloud_live_rows: lv.length,
+    cloud_delay_median_ms: lv.length ? Math.round(U.median(lv)) : null,
+    cloud_delay_p95_ms: lv.length ? Math.round(U.quantile(lv, 0.95)) : null,
+    cloud_delay_max_ms: lv.length ? Math.round(Math.max(...lv)) : null,
+    cloud_live_fails: (s.sync && s.sync.live_fails) || 0
+  });
+  const out = { Roster: roster, Sessions: sessions, Placements: placements, Trials: trials, Breaths: breaths, Answers: answers, Reading: reading, Events: events, Sensors: S.sensorRows(s, base, simulated), Usability: sus };
+  /* DR3 completeness: the Sheet must end up with exactly this many rows for the session */
+  sessions[0].records_total = Object.values(out).reduce((t, rows) => t + rows.length, 0);
+  return out;
 };
 
 /* One row per second of Pico data: belt range and mean, heart rate and signal quality.
@@ -146,7 +162,7 @@ S.sensorRows = function (s, base, simulated) {
 };
 
 S.flattenAll = function (list) {
-  const out = { Sessions: [], Placements: [], Trials: [], Breaths: [], Answers: [], Reading: [], Events: [] };
+  const out = { Sessions: [], Placements: [], Trials: [], Breaths: [], Answers: [], Reading: [], Events: [], Sensors: [], Usability: [] };
   list.forEach(s => {
     const f = S.flatten(s);
     Object.keys(out).forEach(k => out[k].push(...f[k]));

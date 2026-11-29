@@ -425,9 +425,9 @@ S.admin = (() => {
       return;
     }
     lastTables = tables;
-    const m = A().compute(tables, { includeSimulated: includeSim });
-    const r4 = m.reqs.find(r => r.id === 'R4');
-    if (syncInfo.mode === 'local') { r4.show = `${syncInfo.synced} of ${syncInfo.eligible} sessions uploaded`; r4.met = syncInfo.eligible ? syncInfo.synced === syncInfo.eligible : null; r4.n = syncInfo.eligible; }
+    const m = A().compute(tables, { includeSimulated: includeSim, cloud: syncInfo.mode === 'cloud' });
+    const r4 = m.reqs.find(r => r.id === 'DR3a');
+    if (syncInfo.mode === 'local') { r4.show = `${syncInfo.synced} of ${syncInfo.eligible} sessions uploaded (choose Google Sheet to check every record)`; r4.met = null; r4.n = syncInfo.eligible; }
     else { r4.show = `${syncInfo.rows} sessions in the Sheet, ${syncInfo.dupes} duplicates`; r4.met = syncInfo.rows ? syncInfo.dupes === 0 : null; r4.n = syncInfo.rows; }
     body.replaceChildren(renderStats(m));
   }
@@ -490,7 +490,7 @@ S.admin = (() => {
       h('td', { class: r.met === null ? 'res none' : r.met ? 'res met' : 'res miss' }, r.met === null ? 'No data' : r.met ? 'Met' : 'Not met'), h('td', { class: 'num' }, r.n)));
     const L = ['diaphragmatic', 'thoracic', 'unclear'];
     const exports = h('div', { class: 'row wrap' },
-      ['Sessions', 'Placements', 'Trials', 'Breaths', 'Answers', 'Reading', 'Prep', 'Events'].map(t => h('button', { class: 'btn small', type: 'button', onclick: () => download(`anatomy-${t.toLowerCase()}.csv`, toCSV(lastTables[t] || [])) }, `${t}.csv`)),
+      ['Sessions', 'Placements', 'Trials', 'Breaths', 'Answers', 'Reading', 'Prep', 'Events', 'Sensors', 'Usability'].map(t => h('button', { class: 'btn small', type: 'button', onclick: () => download(`anatomy-${t.toLowerCase()}.csv`, toCSV(lastTables[t] || [])) }, `${t}.csv`)),
       h('button', { class: 'btn small primary', type: 'button', onclick: () => download('anatomy-poster-summary.csv', toCSV(A().summaryRows(m))) }, 'Poster summary.csv'));
 
     return h('div', null,
@@ -498,8 +498,15 @@ S.admin = (() => {
       c.kept === 0 ? h('p', { class: 'notice' }, includeSim ? 'No sessions yet. Run a session or add demo sessions.' : 'No live sessions yet. Tick "Include simulated and demo sessions" to see how the statistics will look.') : null,
 
       h('section', null, h('h2', null, 'Design requirements'),
-        h('p', { class: 'muted' }, 'These six are candidates; the final six are not decided yet. Accuracy uses the recorder’s ground truth, so enter it in Review first.'),
+        h('p', { class: 'muted' }, 'DR1 System accuracy (three parts, all must pass), DR2 Response time, DR3 Real-time cloud storage (choose "Google Sheet" above to check every record), DR4 Usability. Accuracy uses the recorder’s ground truth, so enter it in Review first.'),
         h('div', { class: 'tablewrap' }, h('table', { class: 'data' }, h('thead', null, h('tr', null, ['', 'Requirement', 'Measured', 'Target', 'Result', 'n'].map(t => h('th', null, t)))), h('tbody', null, reqRows)))),
+
+      h('section', null, h('h2', null, 'Other measurements (not design requirements)'),
+        table(['Measure', 'Measured', 'Reference value', 'n'], m.others.map(r => [r.name, r.n ? r.show : 'No data yet', r.target, r.n]))),
+
+      h('section', null, h('h2', null, 'Usability (System Usability Scale)'),
+        h('p', null, m.sus.n ? `Mean ${fmt(m.sus.mean, 1)} out of 100 (SD ${fmt(m.sus.sd, 1)}, 95% CI ${fmt(m.sus.lo, 1)} to ${fmt(m.sus.hi, 1)}, n = ${m.sus.n}). 68 is the usual average; 70 or more is good, 80 or more excellent.` : 'No usability answers yet. They are collected at the end of each test.'),
+        table(['Sentence', 'Mean answer (1 = strongly disagree, 5 = strongly agree)', 'n'], m.susItems.map(x => [`${x.item}. ${x.statement}`, fmt(x.mean, 2), x.n]))),
 
       h('section', null, h('h2', null, 'Camera AI: placement detection'),
         h('p', null, `Accuracy ${propText(m.placementAcc)}. 95% confidence interval ${pct(m.placementAcc.lo)} to ${pct(m.placementAcc.hi)}. Ground truth from: ${Object.entries(m.gtSources).map(([k, v]) => `${k} ${v}`).join(', ') || 'none yet'}.`),

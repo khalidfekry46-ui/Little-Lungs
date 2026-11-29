@@ -14,7 +14,7 @@ S.test = (() => {
   let breather = null;
 
   const now = () => S.run.now();
-  const save = () => S.store.saveSession(session).catch(e => console.error('save failed', e));
+  let save = () => S.store.saveSession(session).catch(e => console.error('save failed', e));
   const log = (type, note) => session.operator.events.push({ t: new Date().toISOString(), type, note: note || '' });
 
   /* Any wait for a tap must also end if the operator ends the session */
@@ -81,6 +81,7 @@ S.test = (() => {
       await pOverview();
       await task1();
       await task2();
+      await pUsability();
       await pResults();
       const end = await pThanks();
       status = end.status;
@@ -772,6 +773,34 @@ S.test = (() => {
     }, wait);
   }
 
+  /* ---------- Usability (DR4): System Usability Scale, before the student sees the score ---------- */
+  async function pUsability() {
+    page = S.ui.studentPage({ code: 'P20b', progress: 'Your opinion', lead: 'What did you think of the station?',
+      text: 'Tap one answer for each sentence. There are no right or wrong answers, and your answers do not change your score.' });
+    const answers = new Array(S.SUS.length).fill(null);
+    const start = now();
+    const next = h('button', { class: 'btn primary big', type: 'button', disabled: true }, 'Next');
+    const list = h('ol', { class: 'sus' }, S.SUS.map((q, i) => h('li', null,
+      h('p', null, q),
+      h('div', { class: 'sus-scale', role: 'radiogroup', 'aria-label': q }, S.SUS_SCALE.map((lab, k) => h('button', {
+        type: 'button', class: 'sus-opt', 'aria-pressed': 'false',
+        onclick: ev => {
+          answers[i] = k + 1;
+          ev.currentTarget.parentNode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === ev.currentTarget)));
+          next.disabled = answers.some(v => v === null);
+        } }, lab))))));
+    page.controls.append(list, h('div', { class: 'row end' }, next));
+    if (S.vision && S.vision.kind === 'sim' && S.settings.get().simAutoStudent) {
+      setTimeout(() => {
+        list.querySelectorAll('.sus-scale').forEach((g, i) => { const v = i % 2 === 0 ? 3 + Math.round(Math.random() * 2) : 1 + Math.round(Math.random() * 2); g.children[v - 1].click(); });
+      }, 600 / S.run.speed);
+    }
+    await guard(new Promise(res => next.addEventListener('click', res, { once: true })));
+    session.sus = { answers, score: S.susScore(answers), time_ms: Math.round(now() - start) };
+    log('sus_done', String(session.sus.score));
+    await save();
+  }
+
   /* ---------- Results ---------- */
   async function pResults() {
     session.scores = S.score(session);
@@ -800,7 +829,15 @@ S.test = (() => {
     });
   }
 
-  return { start, operatorMenu, get session() { return session; } };
+  /* Test hook: show only the usability page with a throwaway session (nothing is saved) */
+  async function _tryUsability() {
+    abortPromise = new Promise(() => {});
+    session = S.newSession();
+    const keep = save; save = async () => {};
+    try { await pUsability(); return session.sus; } finally { save = keep; session = null; }
+  }
+
+  return { start, operatorMenu, _tryUsability, get session() { return session; } };
 })();
 
 /* The score summary used on the results page and in History */

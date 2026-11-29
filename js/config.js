@@ -3,7 +3,7 @@
 window.S = window.S || {};
 
 S.APP_VERSION = '1.2.0';
-S.BUILD = '1.9.4';   /* keep equal to VERSION in sw.js */
+S.BUILD = '1.9.5';   /* keep equal to VERSION in sw.js */
 S.APP_NAME = 'Little Lungs: Smart Anatomy Test';
 S.CONTACT_EMAIL = 'Khalidfekry46@gmail.com';
 
@@ -168,18 +168,43 @@ S.TIMING = {
   maxExtraBreaths: 2
 };
 
-/* Design requirement targets. Candidates only: the final six are not decided yet. */
+/* The project's four design requirements (decided 29 Nov 2026):
+   DR1 System accuracy: camera AI >= 90%, breath labels >= 85%, heart rate within 5 bpm (mean absolute error)
+   DR2 Response time: feedback <= 3 s after the student lets go of a piece (95th percentile)
+   DR3 Real-time cloud storage: 100% of records in the Sheet, each within 15 s of happening
+   DR4 Usability: mean System Usability Scale score >= 70
+   The other numbers below are measured and reported, but are not design requirements. */
 S.TARGETS = {
-  placementAccuracy: 0.95,
-  breathAccuracy: 0.95,
-  minimumAccuracy: 0.80,
-  placementResponseMs: 2000,
-  breathLatencyMs: 1000,
+  placementAccuracy: 0.90,
+  breathAccuracy: 0.85,
   hrErrorBpm: 5,
-  syncReliability: 1.0,
+  placementResponseMs: 3000,
+  cloudDelayMs: 15000,
+  cloudComplete: 1.0,
+  susScore: 70,
+  /* other measurements, not design requirements */
+  breathLatencyMs: 1000,
   sessionMinutes: 22,
   servoLatencyMs: 500
 };
+
+/* System Usability Scale (Brooke, 1996), wording simplified for students aged 12-18 (in the spirit of
+   Putnam et al., 2020). Odd items are positive, even items negative; scoring is the standard SUS. */
+S.SUS = [
+  'I would like to use this station again.',
+  'The station was more complicated than it needed to be.',
+  'The station was easy to use.',
+  'I needed the operator to help me use the station.',
+  'The parts of the station (screen, voice, board, camera, belts) worked well together.',
+  'Some things in the station did not make sense.',
+  'Most students my age would learn to use this station quickly.',
+  'The station was awkward to use.',
+  'I felt confident while using the station.',
+  'I had to learn a lot before I could use the station.'
+];
+S.SUS_SCALE = ['Strongly disagree', 'Disagree', 'Not sure', 'Agree', 'Strongly agree'];
+S.susScore = a => (a && a.length === 10 && a.every(v => v >= 1 && v <= 5))
+  ? 2.5 * a.reduce((t, v, i) => t + (i % 2 === 0 ? v - 1 : 5 - v), 0) : null;
 
 S.DEFAULT_SETTINGS = {
   deviceLabel: 'MatePad',

@@ -14,7 +14,7 @@ S.analysis = (() => {
     return { n: x.length, mean: U.mean(x), sd: U.sd(x), median: U.median(x), p95: U.quantile(x, 0.95), min: Math.min(...x), max: Math.max(...x), values: x };
   }
 
-  function compute(tables, { includeSimulated = false } = {}) {
+  function compute(tables, { includeSimulated = false, cloud = false } = {}) {
     const T = S.TARGETS;
     const allSessions = tables.Sessions || [];
     const keep = allSessions.filter(s => bool(s.valid) && (includeSimulated || !bool(s.simulated)));
@@ -149,21 +149,48 @@ S.analysis = (() => {
     const prepCount = tagged.map(t => t.g.count), readPctAll = tagged.map(t => num(t.s.reading_correct) * 10);
     const r_prep = U.pearson(prepCount, readPctAll);
 
-    /* ---- Requirement summary ---- */
+    /* ---- DR3: real-time cloud storage ---- */
+    const liveSess = keep.filter(s => Number(s.cloud_live_rows) > 0);
+    const cloudMax = dist(liveSess.map(s => num(s.cloud_delay_max_ms)));
+    const cloudP95 = dist(liveSess.map(s => num(s.cloud_delay_p95_ms)));
+    const cloudMed = dist(liveSess.map(s => num(s.cloud_delay_median_ms)));
+    const ROW_TABLES = ['Roster', 'Sessions', 'Placements', 'Trials', 'Breaths', 'Answers', 'Reading', 'Events', 'Sensors', 'Usability'];
+    const rowCount = id => ROW_TABLES.reduce((t, k) => t + (tables[k] || []).filter(r => r.session_id === id).length, 0);
+    const withTotal = completed.filter(s => Number.isFinite(num(s.records_total)));
+    const complete = cloud ? prop(withTotal.filter(s => rowCount(s.session_id) === num(s.records_total)).length, withTotal.length) : null;
+
+    /* ---- DR4: usability (System Usability Scale, 0-100) ---- */
+    const susVals = completed.map(s => num(s.sus_score)).filter(Number.isFinite);
+    const sus = dist(susVals);
+    const tq = sus.n > 1 ? U.tq975(sus.n - 1) : NaN;
+    sus.lo = sus.mean - tq * sus.sd / Math.sqrt(sus.n);
+    sus.hi = sus.mean + tq * sus.sd / Math.sqrt(sus.n);
+    const susRows = pick('Usability');
+    const susItems = Array.from({ length: 10 }, (_, i) => {
+      const x = susRows.filter(r => Number(r.item) === i + 1).map(r => num(r.answer)).filter(Number.isFinite);
+      return { item: i + 1, statement: S.SUS[i], mean: U.mean(x), n: x.length };
+    });
+
+    /* ---- Requirement summary: the four design requirements ---- */
     const reqs = [
-      { id: 'R1', name: 'Placement response time', value: resp.median, unit: 'ms', show: `${U.fmt(resp.median, 0)} ms median, ${U.fmt(resp.p95, 0)} ms 95th percentile`, target: `at most ${T.placementResponseMs} ms`, met: resp.n ? resp.p95 <= T.placementResponseMs : null, n: resp.n },
-      { id: 'R1b', name: 'Breath label response time', show: `${U.fmt(lat.median, 0)} ms median, ${U.fmt(lat.p95, 0)} ms 95th percentile`, target: `at most ${T.breathLatencyMs} ms`, met: lat.n ? lat.p95 <= T.breathLatencyMs : null, n: lat.n },
-      { id: 'R2', name: 'Placement detection accuracy', show: `${U.pct(placementAcc.p)} (95% CI ${U.pct(placementAcc.lo)} to ${U.pct(placementAcc.hi)})`, target: `at least ${U.pct(T.placementAccuracy, 0)}`, met: placementAcc.n ? placementAcc.p >= T.placementAccuracy : null, n: placementAcc.n },
-      { id: 'R2b', name: 'Breath classification accuracy', show: `${U.pct(breathAcc.p)} (95% CI ${U.pct(breathAcc.lo)} to ${U.pct(breathAcc.hi)})`, target: `at least ${U.pct(T.breathAccuracy, 0)}`, met: breathAcc.n ? breathAcc.p >= T.breathAccuracy : null, n: breathAcc.n },
-      { id: 'R3', name: 'Heart-rate accuracy vs oximeter', show: `${U.fmt(hr.mae)} bpm mean error, bias ${U.fmt(hr.bias)} bpm`, target: `within ${T.hrErrorBpm} bpm`, met: hr.n ? hr.mae <= T.hrErrorBpm : null, n: hr.n },
-      { id: 'R4', name: 'Sessions uploaded to the cloud', show: '', target: '100%', met: null, n: 0 },
-      { id: 'R5', name: 'Session length', show: `${U.fmt(len.median)} min median, ${U.fmt(len.max)} min longest`, target: `at most ${T.sessionMinutes} min`, met: len.n ? len.max <= T.sessionMinutes : null, n: len.n },
-      { id: 'R6', name: 'Lung model response', show: `${U.fmt(servo.median, 0)} ms median`, target: `at most ${T.servoLatencyMs} ms (target not decided)`, met: servo.n ? servo.median <= T.servoLatencyMs : null, n: servo.n }
+      { id: 'DR1a', name: 'System accuracy: camera AI placement verdicts', show: `${U.pct(placementAcc.p)} (95% CI ${U.pct(placementAcc.lo)} to ${U.pct(placementAcc.hi)})`, target: `at least ${U.pct(T.placementAccuracy, 0)}`, met: placementAcc.n ? placementAcc.p >= T.placementAccuracy : null, n: placementAcc.n },
+      { id: 'DR1b', name: 'System accuracy: breath type labels', show: `${U.pct(breathAcc.p)} (95% CI ${U.pct(breathAcc.lo)} to ${U.pct(breathAcc.hi)})`, target: `at least ${U.pct(T.breathAccuracy, 0)}`, met: breathAcc.n ? breathAcc.p >= T.breathAccuracy : null, n: breathAcc.n },
+      { id: 'DR1c', name: 'System accuracy: heart rate vs pulse oximeter', show: `${U.fmt(hr.mae)} bpm mean absolute error, bias ${U.fmt(hr.bias)} bpm`, target: `at most ${T.hrErrorBpm} bpm`, met: hr.n ? hr.mae <= T.hrErrorBpm : null, n: hr.n },
+      { id: 'DR2', name: 'Response time: hand leaves board to verdict', show: `${U.fmt(resp.median, 0)} ms median, ${U.fmt(resp.p95, 0)} ms 95th percentile`, target: `95th percentile at most ${T.placementResponseMs} ms`, met: resp.n ? resp.p95 <= T.placementResponseMs : null, n: resp.n },
+      { id: 'DR3a', name: 'Cloud storage: every record reaches the Sheet', show: complete ? `${complete.k} of ${complete.n} sessions complete in the Sheet` : '', target: '100% of sessions', met: complete && complete.n ? complete.k === complete.n : null, n: complete ? complete.n : 0 },
+      { id: 'DR3b', name: 'Cloud storage: each record within 15 s', show: `${U.fmt(cloudMed.median / 1000, 1)} s typical, ${U.fmt(cloudMax.max / 1000, 1)} s slowest`, target: `every record within ${T.cloudDelayMs / 1000} s`, met: cloudMax.n ? cloudMax.max <= T.cloudDelayMs : null, n: cloudMax.n },
+      { id: 'DR4', name: 'Usability: System Usability Scale', show: `${U.fmt(sus.mean, 1)} of 100 (95% CI ${U.fmt(sus.lo, 1)} to ${U.fmt(sus.hi, 1)})`, target: `mean at least ${T.susScore}`, met: sus.n ? sus.mean >= T.susScore : null, n: sus.n }
+    ];
+    /* Measured and reported, but not design requirements */
+    const others = [
+      { id: '', name: 'Breath ends to breath label', show: `${U.fmt(lat.median, 0)} ms median, ${U.fmt(lat.p95, 0)} ms 95th percentile`, target: `at most ${T.breathLatencyMs} ms`, met: lat.n ? lat.p95 <= T.breathLatencyMs : null, n: lat.n },
+      { id: '', name: 'Session length', show: `${U.fmt(len.median)} min median, ${U.fmt(len.max)} min longest`, target: `at most ${T.sessionMinutes} min`, met: len.n ? len.max <= T.sessionMinutes : null, n: len.n },
+      { id: '', name: 'Lung model response', show: `${U.fmt(servo.median, 0)} ms median`, target: `at most ${T.servoLatencyMs} ms`, met: servo.n ? servo.median <= T.servoLatencyMs : null, n: servo.n }
     ];
 
     return {
       counts: { sessions: allSessions.length, kept: keep.length, completed: completed.length, excludedSim: allSessions.filter(s => bool(s.simulated)).length, invalid: allSessions.filter(s => !bool(s.valid)).length },
-      reqs, placementAcc, cm, byDevice, byOrgan, gtSources: Object.fromEntries(Object.entries(gtSources).map(([k, v]) => [k || 'none', v.length])),
+      reqs, others, sus, susItems, cloud: { med: cloudMed, p95: cloudP95, max: cloudMax, complete }, placementAcc, cm, byDevice, byOrgan, gtSources: Object.fromEntries(Object.entries(gtSources).map(([k, v]) => [k || 'none', v.length])),
       breathAcc, breathAccClear, bcm, perClass, resp, lat, hr, len, servo,
       reading: { byDiff, byLevel, items, timeouts, moveUp, n: passagesSeen.length }, prep: { compare: prepCompare, reports: reportCompare, r_prep, attempts: attempts.length },
       poster: { totals: dist(totals), byGrade, byPrior, r_ab, histogram, difficulty, errors, hintSuccess, qualified, levels, trialPass, retrySuccess, swing, questions, backupRate }
@@ -172,7 +199,8 @@ S.analysis = (() => {
 
   /* One flat table of headline numbers, ready to paste into the poster or a spreadsheet */
   function summaryRows(m) {
-    const rows = m.reqs.map(r => ({ section: 'Design requirement', item: `${r.id} ${r.name}`, value: r.show, target: r.target, result: r.met === null ? 'No data yet' : (r.met ? 'Met' : 'Not met'), n: r.n }));
+    const rows = [...m.reqs.map(r => ({ section: 'Design requirement', item: `${r.id} ${r.name}`, value: r.show, target: r.target, result: r.met === null ? 'No data yet' : (r.met ? 'Met' : 'Not met'), n: r.n })),
+      ...m.others.map(r => ({ section: 'Other measurement', item: r.name, value: r.show, target: r.target, result: r.met === null ? 'No data yet' : (r.met ? 'Met' : 'Not met'), n: r.n }))];
     const P = m.poster;
     rows.push({ section: 'Students', item: 'Total score', value: `${U.fmt(P.totals.mean, 2)} mean, SD ${U.fmt(P.totals.sd, 2)}`, n: P.totals.n });
     P.byGrade.forEach(g => rows.push({ section: 'Students', item: `Total score ${g.grade}`, value: `${U.fmt(g.total.mean, 2)} mean, SD ${U.fmt(g.total.sd, 2)}`, n: g.n }));

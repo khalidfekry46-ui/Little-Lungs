@@ -55,6 +55,11 @@ S.util = (() => {
     return Math.sqrt(a.reduce((t, x) => t + (x - m) ** 2, 0) / (a.length - 1));
   };
   const median = a => quantile(a, 0.5);
+  /* two-sided 95% t critical value for df degrees of freedom (exact table to 30, normal beyond) */
+  function tq975(df) {
+    const T = [NaN, 12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228, 2.201, 2.179, 2.160, 2.145, 2.131, 2.120, 2.110, 2.101, 2.093, 2.086, 2.080, 2.074, 2.069, 2.064, 2.060, 2.056, 2.052, 2.048, 2.045, 2.042];
+    return df < 1 ? NaN : df <= 30 ? T[df] : 1.96 + 2.4 / df;
+  }
   function quantile(a, q) {
     if (!a.length) return NaN;
     const b = a.slice().sort((x, y) => x - y);
@@ -120,7 +125,7 @@ S.util = (() => {
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
 
-  return { $, $$, h, s, realSleep, shuffle, roundHalf, clamp, mean, sd, median, quantile, wilson, pearson, pct, fmt, pad, stamp, rand4, sha256, toCSV, download };
+  return { $, $$, h, s, realSleep, shuffle, roundHalf, clamp, mean, sd, median, quantile, tq975, wilson, pearson, pct, fmt, pad, stamp, rand4, sha256, toCSV, download };
 })();
 
 /* The test clock. Time stops while the operator pauses, and can run faster in simulator mode. */

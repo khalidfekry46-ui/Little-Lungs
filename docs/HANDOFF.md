@@ -169,3 +169,19 @@ heart-rate variation at the breathing rhythm vs 27% at rest). Sensor vs hand cou
 **Laptop notes (Khalid's Windows PC).** `python` there starts AutoDock Vina's Python 2.7 (no pip). Python 3 is
 installed: always use `py` (`py -m pip install ...`, `py logger.py COM5 60 NAME`). The team asked Claude to make
 graphs from CSV files rather than run graphs.py themselves; they may now use ChatGPT with `heart-sensor/README.md`.
+
+## 10. Design requirements (final, decided 29 Nov 2026)
+
+Only these four are reported as design requirements. Targets live in `S.TARGETS` (`js/config.js`) and the
+Statistics page checks them.
+
+| DR | Requirement | Target | How it is measured |
+| --- | --- | --- | --- |
+| DR1 | System accuracy (3 parts, all must pass) | camera AI >= 90% correct verdicts; breath type labels >= 85%; heart rate mean absolute error <= 5 bpm vs a pulse oximeter | recorder ground truth in Review; oximeter value entered in Review |
+| DR2 | Response time | 95th percentile <= 3 s from the hand leaving the board to the verdict | `response_ms` on Placements |
+| DR3 | Real-time cloud storage | 100% of records in the Sheet; each within 15 s | `records_total` on the Sessions row vs rows found in the Sheet (Statistics, source "Google Sheet"); live-upload delay per event (tablet clock, event time to the Sheet's reply) in `cloud_delay_*_ms` |
+| DR4 | Usability | mean System Usability Scale score >= 70 | new page P20b after Task 2, before the score: 10 SUS sentences (simplified wording for ages 12-18), standard scoring; Sessions `sus_score`, tab `Usability` |
+
+Everything else the Statistics page shows (breath label delay, session length, lung model response, students'
+results, Task 1/Task 2 details, reading, Prep) is reported as other measurements, not design requirements.
+The Apps Script gained a `Usability` tab: paste the new `Code.gs` and deploy a new version.

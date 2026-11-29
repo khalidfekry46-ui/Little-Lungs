@@ -14,7 +14,7 @@
  * other rows (including one Sensors row per second) are appended. The full upload at the end tidies everything.
  */
 
-var TABS = ['Roster', 'Sessions', 'Placements', 'Trials', 'Breaths', 'Answers', 'Reading', 'Prep', 'Events', 'Sensors'];
+var TABS = ['Roster', 'Sessions', 'Placements', 'Trials', 'Breaths', 'Answers', 'Reading', 'Prep', 'Events', 'Sensors', 'Usability'];
 var PHOTO_FOLDER = 'Anatomy Station board photos';
 
 function doPost(e) {

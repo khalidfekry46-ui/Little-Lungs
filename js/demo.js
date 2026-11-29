@@ -109,6 +109,9 @@ S.demo = (() => {
     s.scores = S.score(s);
     s.ended_at = new Date(start.getTime() + (18 + R() * 5) * 60e3).toISOString();
     s.duration_s = Math.round((new Date(s.ended_at) - start) / 1000);
+    const susA = S.SUS.map((_, i) => Math.max(1, Math.min(5, Math.round(i % 2 === 0 ? 4 + (R() - 0.4) * 2 : 2 + (R() - 0.6) * 2))));
+    s.sus = { answers: susA, score: S.susScore(susA), time_ms: 60000 + R() * 60000 };
+    s.sync = Object.assign(s.sync || {}, { live_delays: Array.from({ length: 30 }, () => 1500 + R() * 9000) });
     s.end = { status: 'completed', note: '' };
     s.review.hr_ref_bpm = +(baseHr + (R() - 0.5) * 5).toFixed(0);
     return s;

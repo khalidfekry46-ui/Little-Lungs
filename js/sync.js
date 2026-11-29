@@ -143,10 +143,17 @@ S.sync = (() => {
         if (!n) return;
         await post({ key: st().syncKey, type: 'live', session_id: s.id, replace, append });
         keys.forEach(k => sent.add(k));
+        /* DR3: the Sheet has confirmed these rows, so each event's delay = now minus when it happened */
+        const ack = Date.now();
+        s.sync = s.sync || {};
+        s.sync.live_delays = s.sync.live_delays || [];
+        (append.Events || []).forEach(e => { const t = Date.parse(e.t); if (Number.isFinite(t)) s.sync.live_delays.push(ack - t); });
         lastOk = new Date();
         lastErr = '';
       } catch (e) {
         lastErr = e.message || String(e);
+        s.sync = s.sync || {};
+        s.sync.live_fails = (s.sync.live_fails || 0) + 1;
       } finally { busy = false; }
     }
     function start(fn, everyMs = 10000) {

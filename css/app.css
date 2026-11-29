@@ -641,3 +641,12 @@ select.inline { width: auto; min-height: 44px; }
 /* Clock stopped while a corner marker is covered */
 .timer-stopped .timebar i { background: #9aa0a6 !important; }
 .timer-stopped .clock::after { content: ' paused'; font-size: .8em; color: #b3261e; }
+
+/* Usability questionnaire (DR4) */
+.sus { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: .9rem; counter-reset: sus; }
+.sus li { counter-increment: sus; background: var(--card, #fff); border: 1px solid var(--line, #dde3ea); border-radius: 12px; padding: .7rem .9rem; }
+.sus li p { margin: 0 0 .5rem; font-weight: 600; }
+.sus li p::before { content: counter(sus) ". "; color: var(--muted, #667); }
+.sus-scale { display: grid; grid-template-columns: repeat(5, 1fr); gap: .35rem; }
+.sus-opt { padding: .55rem .3rem; border-radius: 10px; border: 1.5px solid var(--line, #c9d2dc); background: transparent; font: inherit; font-size: .9rem; line-height: 1.15; cursor: pointer; color: inherit; }
+.sus-opt[aria-pressed="true"] { background: var(--accent, #1f6feb); border-color: var(--accent, #1f6feb); color: #fff; }
