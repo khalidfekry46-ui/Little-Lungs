@@ -93,6 +93,61 @@ p3 <- ggplot(w, aes(hand_bpm, sensor_bpm)) +
   theme_ll + theme(legend.position = "bottom")
 ggsave("fig_sensor_vs_hand.png", p3, width = 7, height = 7.5, dpi = 300, bg = "white")
 
+# ---------------------------------------------------------------- 3b. Accuracy against the hand count
+# error = sensor - hand count, one value per 30-s window
+acc <- function(sensor, hand) {
+  e <- sensor - hand; n <- length(e)
+  bias <- mean(e); s <- sd(e); tq <- qt(0.975, n - 1)
+  data.frame(windows = n,
+             bias_bpm = bias,                                   # average error (+ = sensor reads higher)
+             bias_95CI_low = bias - tq * s / sqrt(n),
+             bias_95CI_high = bias + tq * s / sqrt(n),
+             SD_of_error = s,
+             limits_of_agreement_low = bias - 1.96 * s,         # 95% of single readings expected in this range
+             limits_of_agreement_high = bias + 1.96 * s,
+             MAE_bpm = mean(abs(e)),                            # mean absolute error
+             RMSE_bpm = sqrt(mean(e^2)),
+             MAPE_percent = 100 * mean(abs(e) / hand),          # mean absolute percentage error
+             accuracy_percent = 100 - 100 * mean(abs(e) / hand),
+             within_5_bpm = sum(abs(e) <= 5),
+             pearson_r = cor(sensor, hand))
+}
+w$first <- w$window == 1
+tab <- rbind(cbind(set = "All 8 windows", acc(w$sensor_bpm, w$hand_bpm)),
+             cbind(set = "Without first windows", acc(w$sensor_bpm[!w$first], w$hand_bpm[!w$first])))
+tab_out <- tab; tab_out[, -1] <- round(tab_out[, -1], 2)
+write.csv(tab_out, "accuracy_table.csv", row.names = FALSE)
+print(tab_out)
+
+a <- tab[1, ]
+w$mean2 <- (w$sensor_bpm + w$hand_bpm) / 2
+w$err <- w$sensor_bpm - w$hand_bpm
+lines <- data.frame(y = c(a$bias_bpm, a$limits_of_agreement_low, a$limits_of_agreement_high),
+                    lab = c(sprintf("bias %+.1f bpm", a$bias_bpm),
+                            sprintf("-1.96 SD: %.1f", a$limits_of_agreement_low),
+                            sprintf("+1.96 SD: %+.1f", a$limits_of_agreement_high)),
+                    lt = c("solid", "dashed", "dashed"))
+summary_txt <- sprintf("MAE %.1f bpm  |  RMSE %.1f bpm  |  MAPE %.1f%%  |  %d of %d within 5 bpm",
+                       a$MAE_bpm, a$RMSE_bpm, a$MAPE_percent, a$within_5_bpm, a$windows)
+p5 <- ggplot(w, aes(mean2, err)) +
+  annotate("rect", xmin = -Inf, xmax = Inf, ymin = a$limits_of_agreement_low, ymax = a$limits_of_agreement_high,
+           fill = "grey92") +
+  geom_hline(yintercept = 0, colour = "grey70") +
+  geom_hline(data = lines, aes(yintercept = y, linetype = lt), colour = "grey30", linewidth = 0.6) +
+  geom_text(data = lines, aes(x = Inf, y = y, label = lab), inherit.aes = FALSE, hjust = 1.05, vjust = -0.5,
+            size = 3.5, colour = "grey25") +
+  geom_point(aes(fill = recording, shape = first), colour = "white", size = 5, stroke = 0.9) +
+  scale_fill_manual(values = c(blue, green, red), name = NULL) +
+  scale_shape_manual(values = c(`FALSE` = 21, `TRUE` = 22), labels = c("later window", "first window"), name = NULL) +
+  scale_linetype_identity() +
+  guides(fill = guide_legend(override.aes = list(shape = 21))) +
+  labs(title = "How far the sensor is from the hand count (Bland-Altman)",
+       subtitle = summary_txt,
+       x = "Average of sensor and hand count (bpm)", y = "Sensor - hand count (bpm)",
+       caption = paste(pilot, "\nShaded band = 95% limits of agreement. Each dot = one 30-s window.")) +
+  theme_ll + theme(legend.position = "bottom")
+ggsave("fig_bland_altman.png", p5, width = 9, height = 6, dpi = 300, bg = "white")
+
 # ---------------------------------------------------------------- 4. Slide-pot calibration curve (belts)
 # Runs only when calib_1.csv exists (from logger.py with MODE = "calibrate": mm, adc_mean, adc_sd).
 if (file.exists("calib_1.csv")) {
