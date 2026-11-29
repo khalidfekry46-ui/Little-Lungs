@@ -1,0 +1,157 @@
+condition,time_s,bpm,artifact
+"Normal breathing",5.509,101.69,FALSE
+"Normal breathing",6.129,96.77,FALSE
+"Normal breathing",6.799,89.55,FALSE
+"Normal breathing",7.659,69.77,TRUE
+"Normal breathing",8.169,117.65,TRUE
+"Normal breathing",8.869,85.71,FALSE
+"Normal breathing",9.578,84.63,FALSE
+"Normal breathing",10.249,89.42,FALSE
+"Normal breathing",10.929,88.24,FALSE
+"Normal breathing",11.649,83.33,FALSE
+"Normal breathing",12.449,75.00,FALSE
+"Normal breathing",13.208,79.05,FALSE
+"Normal breathing",13.899,86.83,FALSE
+"Normal breathing",14.589,86.96,FALSE
+"Normal breathing",15.288,85.84,FALSE
+"Normal breathing",16.028,81.08,FALSE
+"Normal breathing",16.768,81.08,FALSE
+"Normal breathing",17.568,75.00,FALSE
+"Normal breathing",18.298,82.19,FALSE
+"Normal breathing",18.998,85.71,FALSE
+"Normal breathing",19.658,90.91,FALSE
+"Normal breathing",20.417,79.05,FALSE
+"Normal breathing",21.248,72.20,FALSE
+"Normal breathing",22.027,77.02,FALSE
+"Normal breathing",22.777,80.00,FALSE
+"Normal breathing",23.437,90.91,FALSE
+"Normal breathing",24.157,83.33,FALSE
+"Normal breathing",24.867,84.51,FALSE
+"Normal breathing",25.616,80.11,FALSE
+"Normal breathing",26.366,80.00,FALSE
+"Normal breathing",27.096,82.19,FALSE
+"Normal breathing",27.776,88.24,FALSE
+"Normal breathing",28.496,83.33,FALSE
+"Normal breathing",29.285,76.05,FALSE
+"Normal breathing",30.085,75.00,FALSE
+"Normal breathing",30.886,74.91,FALSE
+"Normal breathing",31.595,84.63,FALSE
+"Normal breathing",32.284,87.08,FALSE
+"Normal breathing",32.945,90.77,FALSE
+"Normal breathing",33.675,82.19,FALSE
+"Normal breathing",34.414,81.19,FALSE
+"Normal breathing",35.174,78.95,FALSE
+"Normal breathing",35.924,80.00,FALSE
+"Normal breathing",36.725,74.91,FALSE
+"Normal breathing",37.514,76.05,FALSE
+"Normal breathing",38.304,75.95,FALSE
+"Normal breathing",39.114,74.07,FALSE
+"Normal breathing",39.884,77.92,FALSE
+"Normal breathing",40.654,77.92,FALSE
+"Normal breathing",41.373,83.45,FALSE
+"Normal breathing",42.053,88.24,FALSE
+"Normal breathing",42.753,85.71,FALSE
+"Normal breathing",43.453,85.71,FALSE
+"Normal breathing",44.153,85.71,FALSE
+"Normal breathing",44.862,84.63,FALSE
+"Normal breathing",45.563,85.59,FALSE
+"Normal breathing",46.243,88.24,FALSE
+"Normal breathing",46.933,86.96,FALSE
+"Normal breathing",47.632,85.84,FALSE
+"Normal breathing",48.293,90.77,FALSE
+"Normal breathing",48.932,93.90,FALSE
+"Normal breathing",49.582,92.31,FALSE
+"Normal breathing",50.232,92.31,FALSE
+"Normal breathing",50.912,88.24,FALSE
+"Normal breathing",51.632,83.33,FALSE
+"Normal breathing",52.352,83.33,FALSE
+"Normal breathing",53.052,85.71,FALSE
+"Normal breathing",53.752,85.71,FALSE
+"Normal breathing",54.452,85.71,FALSE
+"Normal breathing",55.151,85.84,FALSE
+"Normal breathing",55.852,85.59,FALSE
+"Normal breathing",56.801,63.22,TRUE
+"Normal breathing",57.911,54.05,TRUE
+"Normal breathing",58.611,85.71,FALSE
+"Normal breathing",59.291,88.24,FALSE
+"Normal breathing",59.941,92.31,FALSE
+"Normal breathing",60.621,88.24,FALSE
+"Normal breathing",61.331,84.51,FALSE
+"Normal breathing",61.991,90.91,FALSE
+"Normal breathing",62.721,82.19,FALSE
+"Normal breathing",63.410,87.08,FALSE
+"Normal breathing",64.060,92.31,FALSE
+"Normal breathing",64.740,88.24,FALSE
+"Paced breathing (4 s in / 4 s out)",5.630,88.24,FALSE
+"Paced breathing (4 s in / 4 s out)",6.290,90.91,FALSE
+"Paced breathing (4 s in / 4 s out)",6.910,96.77,FALSE
+"Paced breathing (4 s in / 4 s out)",7.539,95.39,FALSE
+"Paced breathing (4 s in / 4 s out)",8.240,85.59,FALSE
+"Paced breathing (4 s in / 4 s out)",9.140,66.67,FALSE
+"Paced breathing (4 s in / 4 s out)",9.910,77.92,FALSE
+"Paced breathing (4 s in / 4 s out)",10.920,59.41,FALSE
+"Paced breathing (4 s in / 4 s out)",11.830,65.93,FALSE
+"Paced breathing (4 s in / 4 s out)",12.921,55.00,FALSE
+"Paced breathing (4 s in / 4 s out)",13.530,98.52,TRUE
+"Paced breathing (4 s in / 4 s out)",14.320,75.95,FALSE
+"Paced breathing (4 s in / 4 s out)",14.980,90.91,FALSE
+"Paced breathing (4 s in / 4 s out)",15.639,91.05,FALSE
+"Paced breathing (4 s in / 4 s out)",16.260,96.62,FALSE
+"Paced breathing (4 s in / 4 s out)",16.959,85.84,FALSE
+"Paced breathing (4 s in / 4 s out)",17.939,61.22,FALSE
+"Paced breathing (4 s in / 4 s out)",18.949,59.41,FALSE
+"Paced breathing (4 s in / 4 s out)",19.908,62.57,FALSE
+"Paced breathing (4 s in / 4 s out)",20.839,64.45,FALSE
+"Paced breathing (4 s in / 4 s out)",21.729,67.42,FALSE
+"Paced breathing (4 s in / 4 s out)",22.468,81.19,FALSE
+"Paced breathing (4 s in / 4 s out)",23.138,89.55,FALSE
+"Paced breathing (4 s in / 4 s out)",23.809,89.42,FALSE
+"Paced breathing (4 s in / 4 s out)",24.529,83.33,FALSE
+"Paced breathing (4 s in / 4 s out)",25.589,56.60,FALSE
+"Paced breathing (4 s in / 4 s out)",26.618,58.31,FALSE
+"Paced breathing (4 s in / 4 s out)",27.558,63.83,FALSE
+"Paced breathing (4 s in / 4 s out)",28.468,65.93,FALSE
+"Paced breathing (4 s in / 4 s out)",29.287,73.26,FALSE
+"Paced breathing (4 s in / 4 s out)",29.988,85.59,FALSE
+"Paced breathing (4 s in / 4 s out)",30.647,91.05,FALSE
+"Paced breathing (4 s in / 4 s out)",31.307,90.91,FALSE
+"Paced breathing (4 s in / 4 s out)",32.017,84.51,FALSE
+"Paced breathing (4 s in / 4 s out)",33.077,56.60,FALSE
+"Paced breathing (4 s in / 4 s out)",34.056,61.29,FALSE
+"Paced breathing (4 s in / 4 s out)",34.987,64.45,FALSE
+"Paced breathing (4 s in / 4 s out)",35.887,66.67,FALSE
+"Paced breathing (4 s in / 4 s out)",36.716,72.38,FALSE
+"Paced breathing (4 s in / 4 s out)",37.416,85.71,FALSE
+"Paced breathing (4 s in / 4 s out)",38.086,89.55,FALSE
+"Paced breathing (4 s in / 4 s out)",38.726,93.75,FALSE
+"Paced breathing (4 s in / 4 s out)",39.417,86.83,FALSE
+"Paced breathing (4 s in / 4 s out)",40.246,72.38,FALSE
+"Paced breathing (4 s in / 4 s out)",41.297,57.09,FALSE
+"Paced breathing (4 s in / 4 s out)",42.226,64.59,FALSE
+"Paced breathing (4 s in / 4 s out)",43.096,68.97,FALSE
+"Paced breathing (4 s in / 4 s out)",43.876,76.92,FALSE
+"Paced breathing (4 s in / 4 s out)",44.586,84.51,FALSE
+"Paced breathing (4 s in / 4 s out)",45.255,89.69,FALSE
+"Paced breathing (4 s in / 4 s out)",45.876,96.62,FALSE
+"Paced breathing (4 s in / 4 s out)",46.516,93.75,FALSE
+"Paced breathing (4 s in / 4 s out)",47.166,92.31,FALSE
+"Paced breathing (4 s in / 4 s out)",47.876,84.51,FALSE
+"Paced breathing (4 s in / 4 s out)",48.925,57.20,FALSE
+"Paced breathing (4 s in / 4 s out)",49.886,62.43,FALSE
+"Paced breathing (4 s in / 4 s out)",50.795,66.01,FALSE
+"Paced breathing (4 s in / 4 s out)",51.685,67.42,FALSE
+"Paced breathing (4 s in / 4 s out)",52.505,73.17,FALSE
+"Paced breathing (4 s in / 4 s out)",53.185,88.24,FALSE
+"Paced breathing (4 s in / 4 s out)",53.846,90.77,FALSE
+"Paced breathing (4 s in / 4 s out)",54.476,95.24,FALSE
+"Paced breathing (4 s in / 4 s out)",55.165,87.08,FALSE
+"Paced breathing (4 s in / 4 s out)",56.135,61.86,FALSE
+"Paced breathing (4 s in / 4 s out)",57.105,61.86,FALSE
+"Paced breathing (4 s in / 4 s out)",58.016,65.86,FALSE
+"Paced breathing (4 s in / 4 s out)",58.885,69.04,FALSE
+"Paced breathing (4 s in / 4 s out)",59.675,75.95,FALSE
+"Paced breathing (4 s in / 4 s out)",60.405,82.19,FALSE
+"Paced breathing (4 s in / 4 s out)",61.065,90.91,FALSE
+"Paced breathing (4 s in / 4 s out)",61.686,96.62,FALSE
+"Paced breathing (4 s in / 4 s out)",62.355,89.69,FALSE
+"Paced breathing (4 s in / 4 s out)",63.025,89.55,FALSE
