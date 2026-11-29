@@ -27,15 +27,15 @@ def strip(fig, rect, text):
     s.add_patch(plt.Rectangle((0, 0), 1, 1, fc=GREY85, ec="none"))
     s.text(0.5, 0.5, text, ha="center", va="center", fontsize=10.5, color=INK)
 
-fig = plt.figure(figsize=(12, 5.6))
+fig = plt.figure(figsize=(8.5, 5.6))
 title(fig, "Where the image classifier needs more work",
       "Held-out test, Session 5: 200 zone images (40 photos) never used for training. MobileNetV2 model.")
 
 # A: recall per category
 rec = d["s5_recall"]
 rows = sorted(rec.items(), key=lambda kv: kv[1][0] / kv[1][1])
-A = [0.16, 0.18, 0.38, 0.60]
-strip(fig, [A[0], A[1] + A[3], A[2], 0.06], "A  Share recognised correctly, by category")
+A = [0.25, 0.16, 0.66, 0.62]
+strip(fig, [A[0], A[1] + A[3], A[2], 0.06], "Share recognised correctly, by category")
 ax = fig.add_axes(A); gg(ax)
 for i, (c, (k, n)) in enumerate(rows):
     lo, hi = wilson(k, n); p = k / n
@@ -49,27 +49,7 @@ ax.set_yticks(range(len(rows))); ax.set_yticklabels([NAMES[c] for c, _ in rows],
 ax.set_xlim(0, 108); ax.set_xticks([0, 25, 50, 75, 100]); ax.set_ylim(-0.6, len(rows) - 0.2)
 ax.set_xlabel("recognised correctly (%), with 95% confidence interval", fontsize=9.5)
 
-# B: learning curve
-L = d["learning"]
-B = [0.64, 0.18, 0.34, 0.60]
-strip(fig, [B[0], B[1] + B[3], B[2], 0.06], "B  Accuracy kept rising as photo sessions were added")
-bx = fig.add_axes(B); gg(bx)
-x = [r["sessions"] for r in L]; ex = [r["mnet_exact"] * 100 for r in L]; cw = [r["mnet_cw"] * 100 for r in L]
-bx.plot(x, cw, "-", color=HUE["blue"], lw=1); bx.plot(x, cw, "o", ms=6.5, mfc=HUE["blue"], mec="white", mew=0.8)
-bx.plot(x, ex, "-", color=HUE["red"], lw=1); bx.plot(x, ex, "s", ms=6, mfc=HUE["red"], mec="white", mew=0.8)
-for xi, a, b in zip(x, ex, cw):
-    bx.text(xi, a - 2.3, f"{a:.1f}", ha="center", va="top", fontsize=8, color=MID)
-    bx.text(xi, b + 1.2, f"{b:.1f}", ha="center", va="bottom", fontsize=8, color=MID)
-bx.set_xticks(x); bx.set_xticklabels([f"{s}\n({r['pictures']:,})" for s, r in zip(x, L)], fontsize=8.5)
-bx.set_xlim(0.6, 4.4); bx.set_ylim(70, 103)
-bx.set_xlabel("training sessions used (training images incl. extra ones)", fontsize=9.5)
-bx.set_ylabel("Session 5 accuracy (%)", fontsize=9.5)
-lg = [plt.Line2D([], [], color=HUE["blue"], marker="o", mec="white", label="correct vs wrong"),
-      plt.Line2D([], [], color=HUE["red"], marker="s", mec="white", label="exact category")]
-bx.legend(handles=lg, loc="lower right", frameon=False, fontsize=8.5)
-
-fig.text(0.02, 0.012, "Red dots: categories below 90%. Partly-outside pieces (n = 5) and hands (n = 19) were the weakest and rarest; "
-         "the curve had not levelled off after 4 sessions.", fontsize=8.5, color=MID)
+fig.text(0.02, 0.012, "Red: below 90%. Partly-outside pieces (n = 5) and hands (n = 19) were the weakest and the rarest categories.", fontsize=8.5, color=MID)
 out = os.path.join(HERE, "recommendations")
 for ext in ("png", "pdf"):
     fig.savefig(os.path.join(out, f"fig_r01_classifier_gaps.{ext}"), dpi=300, facecolor="white")
