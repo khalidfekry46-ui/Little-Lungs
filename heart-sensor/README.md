@@ -92,6 +92,9 @@ test a wide heart-rate range.
 - Cannot: a validated accuracy figure (needs a finger pulse oximeter as reference, several participants and a
   wider heart-rate range); anything about other people. Always label figures "pilot, one participant (P01)".
 - Simulated files in `simulated/` are NOT results. They exist only to design graphs; every one says SIMULATED.
+- `illustration/` holds made-up example numbers chosen by the team to show expected results to a mentor. Every
+  file starts with `# ILLUSTRATION` and every figure is labelled "ILLUSTRATION - not measured data". Never use them
+  as results, and never remove the labels.
 
 ## 6. Figures already made (`figures/`)
 

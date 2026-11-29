@@ -1,0 +1,9 @@
+recording,window,start_s,end_s,beats_in_window,cumulative_as_written,note
+P01_rest2,1,0,30,41,,ILLUSTRATION - example value, not counted
+P01_rest2,2,30,60,42,,ILLUSTRATION - example value, not counted
+P01_paced,1,0,30,37,,ILLUSTRATION - example value, not counted
+P01_paced,2,30,60,37,,ILLUSTRATION - example value, not counted
+P01_exercise,1,0,30,49,,ILLUSTRATION - example value, not counted
+P01_exercise,2,30,60,47,,ILLUSTRATION - example value, not counted
+P01_exercise,3,60,90,46,,ILLUSTRATION - example value, not counted
+P01_exercise,4,90,120,45,,ILLUSTRATION - example value, not counted

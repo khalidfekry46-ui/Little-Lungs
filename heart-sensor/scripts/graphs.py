@@ -72,7 +72,10 @@ def compare(t, bpm, ref, name, label, sim=""):
 def tag(path):
     """Simulated files say so on every figure."""
     with open(path) as f:
-        return "SIMULATED " if "SIMULATED" in f.read(200) else ""
+        head = f.read(200)
+    if "ILLUSTRATION" in head:
+        return "ILLUSTRATION (not measured) "
+    return "SIMULATED " if "SIMULATED" in head else ""
 
 
 def raw(path, refpath=None):
