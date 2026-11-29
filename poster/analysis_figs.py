@@ -98,7 +98,7 @@ def fig_learning():
 def fig_threshold():
     fig = plt.figure(figsize=(12, 5.4))
     title(fig, "Mistakes came with lower confidence, which the 0.80 rule uses",
-          "Session 5, the model as deployed on the tablet.")
+          "Session 5. A: full-precision MobileNetV2 model. B: the model as deployed on the tablet.")
     c = np.array(R["s5_conf"]["correct"]); w = np.array(R["s5_conf"]["wrong"])
     ax = fig.add_axes([0.07, 0.17, 0.4, 0.6]); gg(ax)
     rng = np.random.default_rng(1)
