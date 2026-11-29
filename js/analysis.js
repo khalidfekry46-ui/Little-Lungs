@@ -210,11 +210,6 @@ S.analysis = (() => {
     P.errors.forEach(e => rows.push({ section: 'Task 1', item: `Error: ${e.error.replace(/_/g, ' ')}`, value: e.n }));
     rows.push({ section: 'Task 1', item: 'Correct after hint', value: U.pct(P.hintSuccess.p), n: P.hintSuccess.n });
     rows.push({ section: 'Task 1', item: 'Qualified for full build', value: U.pct(P.qualified.p), n: P.qualified.n });
-    P.trialPass.forEach(t => rows.push({ section: 'Task 2', item: `${t.command} passed on first try`, value: U.pct(t.p), n: t.n }));
-    rows.push({ section: 'Task 2', item: 'Retry passed', value: U.pct(P.retrySuccess.p), n: P.retrySuccess.n });
-    P.swing.forEach(t => rows.push({ section: 'Task 2', item: `Heart-rate swing, ${t.command}`, value: `${U.fmt(t.mean, 2)} bpm mean`, n: t.n }));
-    P.questions.forEach(q => rows.push({ section: 'Task 2', item: `Question ${q.qid} correct`, value: U.pct(q.p), n: q.n }));
-    rows.push({ section: 'Task 2', item: 'Backup graph used', value: U.pct(P.backupRate.p), n: P.backupRate.n });
     m.reading.byDiff.forEach(d => rows.push({ section: 'Reading', item: `${{ E: 'Easy', I: 'Intermediate', H: 'Hard' }[d.d]} questions correct`, value: U.pct(d.p), n: d.n }));
     m.reading.moveUp.forEach(g => rows.push({ section: 'Reading', item: `Moved up a level, ${g.group}`, value: U.pct(g.p), n: g.n }));
     m.prep.compare.forEach(g => rows.push({ section: 'Prep', item: `Reading % correct: ${g.label}`, value: `${U.fmt(g.readPct.mean, 1)} mean, SD ${U.fmt(g.readPct.sd, 1)}`, n: g.n }));

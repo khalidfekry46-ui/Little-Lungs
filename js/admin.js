@@ -515,17 +515,11 @@ S.admin = (() => {
           table(['Device', 'Accuracy', 'n'], m.byDevice.map(d => [d.device, pct(d.p), d.n])),
           table(['Organ', 'Accuracy', 'n'], m.byOrgan.map(d => [S.ORGAN_NAME[d.organ] || d.organ, pct(d.p), d.n])))),
 
-      h('section', null, h('h2', null, 'Pico AI: breath classification'),
-        h('p', null, `Accuracy ${propText(m.breathAcc)}. On breaths the recorder judged clear: ${propText(m.breathAccClear)}.`),
-        table(['Recorder \\ Pico', ...L.map(x => `Pico: ${x}`)], L.map(g => [`Recorder: ${g}`, ...L.map(a => m.bcm[g][a])]), 'data matrix'),
-        table(['Class', 'Precision', 'Recall', 'n'], m.perClass.map(p => [p.label, pct(p.precision), pct(p.recall), p.n]))),
-
       h('section', null, h('h2', null, 'Response times'),
         table(['Measure', 'Median', '95th percentile', 'Longest', 'Within target', 'n'], [
           ['Hand leaves board to placement verdict', `${fmt(m.resp.median, 0)} ms`, `${fmt(m.resp.p95, 0)} ms`, `${fmt(m.resp.max, 0)} ms`, pct(m.resp.within), m.resp.n],
           ['Breath ends to breath label', `${fmt(m.lat.median, 0)} ms`, `${fmt(m.lat.p95, 0)} ms`, `${fmt(m.lat.max, 0)} ms`, pct(m.lat.within), m.lat.n],
-          ['Lung model servo response', `${fmt(m.servo.median, 0)} ms`, `${fmt(m.servo.p95, 0)} ms`, `${fmt(m.servo.max, 0)} ms`, pct(m.servo.within), m.servo.n]]),
-        m.resp.n ? barChart(histBins(m.resp.values, 250, 3000), { title: 'Placement response time (count of verdicts per 250 ms)', fmtV: v => fmt(v, 0) }) : null),
+          ['Lung model servo response', `${fmt(m.servo.median, 0)} ms`, `${fmt(m.servo.p95, 0)} ms`, `${fmt(m.servo.max, 0)} ms`, pct(m.servo.within), m.servo.n]])),
 
       h('section', null, h('h2', null, 'Heart rate vs pulse oximeter'),
         h('p', null, m.hr.n ? `Mean absolute error ${fmt(m.hr.mae)} bpm. Bias ${fmt(m.hr.bias)} bpm, limits of agreement ${fmt(m.hr.loa[0])} to ${fmt(m.hr.loa[1])} bpm. ${pct(m.hr.within)} of readings within ${S.TARGETS.hrErrorBpm} bpm (n = ${m.hr.n}).` : 'No oximeter readings entered yet. Add them in Review.')),
@@ -542,10 +536,6 @@ S.admin = (() => {
         h('div', { class: 'two' },
           table(['Most common errors', 'Count'], P.errors.map(e => [e.error.replace(/_/g, ' '), e.n])),
           table(['Measure', 'Result'], [['Correct after a hint', propText(P.hintSuccess)], ['Qualified for full build', propText(P.qualified)], ...P.levels.map(l => [`Highest level ${l.level}`, l.n])]))),
-
-      h('section', null, h('h2', null, 'Task 2 details'),
-        table(['Measure', 'Result'], [...P.trialPass.map(t => [`${t.command} passed on first try`, propText(t)]), ['Retry passed', propText(P.retrySuccess)], ...P.swing.map(t => [`Heart-rate swing, ${t.command}`, `${fmt(t.mean, 2)} bpm mean (n = ${t.n})`]), ['Backup graph used', propText(P.backupRate)]]),
-        barChart(P.questions.map(q => ({ label: q.qid, v: Number.isFinite(q.p) ? q.p * 100 : 0, note: `${q.k} of ${q.n}` })), { title: 'Students answering each question correctly (%)', max: 100, fmtV: v => fmt(v, 0) })),
 
       h('section', null, h('h2', null, 'Reading passages'),
         h('p', null, `${m.reading.n} passages answered. ${propText(m.reading.timeouts)} ran out of time.`),
