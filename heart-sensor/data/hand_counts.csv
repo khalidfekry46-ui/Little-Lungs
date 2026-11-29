@@ -1,0 +1,9 @@
+recording,window,start_s,end_s,beats_in_window,cumulative_as_written,note
+P01_rest2,1,0,30,40,40,counted separately per window
+P01_rest2,2,30,60,43,,counted separately per window
+P01_paced,1,0,30,32,32,friend wrote a running total
+P01_paced,2,30,60,36,68,beats = 68 - 32
+P01_exercise,1,0,30,36,36,friend wrote a running total
+P01_exercise,2,30,60,36,72,beats = 72 - 36
+P01_exercise,3,60,90,33,105,beats = 105 - 72
+P01_exercise,4,90,120,38,143,beats = 143 - 105

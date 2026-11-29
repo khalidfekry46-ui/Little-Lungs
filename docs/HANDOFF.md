@@ -1,4 +1,4 @@
-# Little Lungs: hand-off notes (state on 24 Nov 2026, build 1.9.4)
+# Little Lungs: hand-off notes (updated 29 Nov 2026, app build 1.9.4)
 
 Read this first if you are a person or another AI picking up the project. It says what exists, how it fits
 together, what was decided and why, and what is still open. Details live in the files it points to.
@@ -150,3 +150,22 @@ Sensors row per second). At session end a full upload replaces all that session'
   (figure scripts, figures, scenes, results), `analysis-scripts/` (session scoring and audit scripts).
 - `LittleLungs-data.zip`: the 5 Collect-photos session zips, the 2 labelled hand-video zips and the 2 original videos.
   Put the session zips in one folder and point `train.py --zips` at it.
+
+## 9. Since 24 Nov
+
+**Breathing belts (being built).** Design in `docs/figures/belt_design.png`: the HW-233 slide pot is one link of a
+non-stretch strap. Strap end A is fixed to a rigid base under the pot; strap end B pulls the knob through a
+non-stretch cord and a guide loop, along the slot; a rubber band pulls the knob back toward A. Breathed out, the
+knob rests 5-10 mm from the A end. Slot, cord and strap on one straight line; wires taped down. Two belts: chest
+(under the armpits, OTA -> GP26) and abdomen (navel, OTA -> GP27). The reading must rise on breathing in (swap
+the pot's VCC/GND if not). Team built end A; next were the cord, return band, fit and a Plotter test.
+
+**Heart-sensor pilot on an Arduino UNO (real data).** See `heart-sensor/README.md`: sketches, logger, analysis
+scripts, the four P01 recordings, hand counts, figures, results and what they can and cannot claim. Main
+finding: during 4 s in / 4 s out breathing, P01's heart rate swung 57-97 bpm with an 8.1-s rhythm (88% of
+heart-rate variation at the breathing rhythm vs 27% at rest). Sensor vs hand count: within 4 bpm in 5 of 8
+30-s windows; 3 windows sensor 12-18 bpm higher. Needs a pulse oximeter for a real accuracy figure.
+
+**Laptop notes (Khalid's Windows PC).** `python` there starts AutoDock Vina's Python 2.7 (no pip). Python 3 is
+installed: always use `py` (`py -m pip install ...`, `py logger.py COM5 60 NAME`). The team asked Claude to make
+graphs from CSV files rather than run graphs.py themselves; they may now use ChatGPT with `heart-sensor/README.md`.
