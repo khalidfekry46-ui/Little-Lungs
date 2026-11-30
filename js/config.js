@@ -3,7 +3,7 @@
 window.S = window.S || {};
 
 S.APP_VERSION = '1.2.0';
-S.BUILD = '1.9.10';   /* keep equal to VERSION in sw.js */
+S.BUILD = '1.9.11';   /* keep equal to VERSION in sw.js */
 S.APP_NAME = 'Little Lungs: Smart Anatomy Test';
 S.CONTACT_EMAIL = 'Khalidfekry46@gmail.com';
 
@@ -208,11 +208,12 @@ S.susScore = a => (a && a.length === 10 && a.every(v => v >= 1 && v <= 5))
 
 /* Wording used when the breathing trials are switched off in Settings (spoken with the tablet's voice) */
 S.NO_BREATHING_TEXT = {
-  overview: 'This test has two tasks. In Task 1, you will place organ pieces on the board. In Task 2, you will answer questions about a heart-rate graph and read two short passages.',
-  overview_body: 'The whole test takes about fifteen minutes. Tap Start when you are ready.',
-  t2_title: 'Task 2: Heart-rate graph and reading.',
-  t2_body: 'You will look at a sample graph of one student\u2019s breathing and heart rate and answer three questions. Then you will read two short passages. Tap Next to continue.',
-  graph: 'This graph shows a sample student\u2019s breathing and heart rate. Use it to answer the next three questions.',
+  /* Spoken by Verity: these clips are cut from her existing recordings (audio/*_nb.mp3, p16_graph_sample.mp3) */
+  overview: 'This test has two tasks. In Task 1, you will place organ pieces on the board. In Task 2, you will answer questions about your graph, and read two short passages.',
+  overview_body: 'You can replay any instruction by tapping Replay. Tap Start when you are ready.',
+  t2_title: 'Task 2: Breathing and heart rate.',
+  t2_body: 'You will answer three questions about a sample graph of breathing and heart rate, then read two short passages. Tap Next to continue.',
+  graph: 'This is a sample graph. It shows breathing and heart rate. Use it to answer the next three questions.',
   done: 'Task 2 is complete. Tap Next to continue.'
 };
 

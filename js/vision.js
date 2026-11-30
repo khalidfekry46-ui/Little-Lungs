@@ -165,7 +165,16 @@ class VisionSim {
    the test then waits and asks the student to move their hand away, instead of marking anything wrong. */
 const OWN_CAT = { rlung: 'right_lung', llung: 'left_lung', heart: 'heart', windpipe: 'trachea', diaphragm: 'diaphragm' };
 const AI_TO_CLS = { right_lung: 'rlung', left_lung: 'llung', heart: 'heart', trachea: 'windpipe', diaphragm: 'diaphragm', empty: 'empty', partial: 'partial', hand: 'hand' };
+const toRun = t => S.run.now() - (performance.now() - t) * S.run.speed;
+
 class VisionLive {
+  /* The camera keeps its own clock (performance.now, real milliseconds). The test clock S.run.now() restarts
+     at 0 when a test starts and stops while paused; mixing the two once froze the AI for a whole test
+     (readings from the station check looked newer than everything after the restart). The getters below
+     convert to the test clock for the test code. */
+  get lastChange() { return toRun(this._lc); }
+  get handClearAt() { return toRun(this._hc); }
+  get hiddenSince() { return this._hs == null ? null : toRun(this._hs); }
   constructor() {
     this.kind = 'live';
     this.stream = null;
@@ -173,8 +182,8 @@ class VisionLive {
     this.running = false;
     this.work = document.createElement('canvas');
     this.prev = null;            /* small grey board from the last frame, to spot movement */
-    this.lastChange = 0;         /* last time something moved on the board */
-    this.handClearAt = 0;
+    this._lc = 0;         /* last time something moved on the board */
+    this._hc = 0;
     this.hand = false;
     this.markersHidden = false;
     this.seenBoard = false;
@@ -184,7 +193,7 @@ class VisionLive {
     this.aiFrameAt = -1;         /* when the frame the AI last looked at was taken */
     this.foundList = [];
     this.lastPos = {};           /* last place each corner marker was seen, to show a covered one */
-    this.hiddenSince = null;     /* since when a corner marker has been hidden */
+    this._hs = null;     /* since when a corner marker has been hidden */
     this.aiBusy = false;
     this.aiHand = false;
     this.settleMs = 700;         /* still this long before the AI looks */
@@ -216,14 +225,14 @@ class VisionLive {
     }
   }
   setHand(on) {
-    if (this.hand && !on) this.handClearAt = S.run.now();
-    if (on !== this.hand) this.lastChange = S.run.now();
+    if (this.hand && !on) this._hc = performance.now();
+    if (on !== this.hand) this._lc = performance.now();
     this.hand = on;
   }
   tick() {
     const v = this.video;
     if (!v || !v.videoWidth) return;
-    const now = S.run.now();
+    const now = performance.now();
     const k = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight));
     this.work.width = Math.round(v.videoWidth * k); this.work.height = Math.round(v.videoHeight * k);
     const ctx = this.work.getContext('2d', { willReadFrequently: true });
@@ -233,8 +242,8 @@ class VisionLive {
     this.foundList = found;
     this.workW = this.work.width; this.workH = this.work.height;
     found.forEach(f => { this.lastPos[f.id] = f.corners; });
-    if (found.length < 4 && this.seenBoard) { if (this.hiddenSince == null) this.hiddenSince = now; }
-    else this.hiddenSince = null;
+    if (found.length < 4 && this.seenBoard) { if (this._hs == null) this._hs = now; }
+    else this._hs = null;
     if (found.length < 4) {
       /* A marker that was visible is now covered: almost always a hand or arm */
       this.markersHidden = this.seenBoard;
@@ -269,23 +278,29 @@ class VisionLive {
         if (Math.abs(a / (C * C)) > 12) busy++;
       }
       this.movedPct = cells ? 100 * busy / cells : 0;
-      if (busy / cells > 0.015) this.lastChange = now;
-    } else this.lastChange = now;
+      if (busy / cells > 0.015) this._lc = now;
+    } else this._lc = now;
     this.prev = g;
     this.setHand(this.aiHand);
-    /* Still long enough, and the AI has not looked since the last change: let it look now */
-    if (!this.aiBusy && S.zoneAI.model && now - this.lastChange >= this.settleMs && this.aiFrameAt < this.lastChange + this.settleMs) {
+    /* Still long enough, and the AI has not looked since the last change: let it look now.
+       Backup: the AI also looks every 2 s or so whatever the movement check says, so a missed placement
+       (dim light, low contrast) or a board that never counts as still (flicker, a wobbling stand)
+       cannot leave the test without a reading. */
+    const settled = now - this._lc >= this.settleMs && this.aiFrameAt < this._lc + this.settleMs;
+    const due = now - this.aiFrameAt >= Math.max(2000, 4 * (this.aiMs || 500)); /* at most about a quarter of the tablet's time */
+    if (!this.aiBusy && S.zoneAI.model && (settled || due)) {
+      const forced = !settled;
       const layout = Object.assign({}, S.BOARD, { pxPerCm: 12 });
       const board = S.aruco.straighten(this.work, found, layout);
       if (!board) return;
       const crops = S.ORGANS.map(o => S.aruco.zoneCrop(board, S.BOARD.zones[o], 224, layout));
-      const frameAt = now, changeAt = this.lastChange;
+      const frameAt = now, changeAt = this._lc;
       this.aiBusy = true;
       const aiT0 = performance.now();
       S.zoneAI.predictMany(crops).then(gs => {
         this.aiMs = performance.now() - aiT0;
         this.aiError = null;
-        if (this.lastChange !== changeAt) { this.aiDiscarded = (this.aiDiscarded || 0) + 1; return; } /* the board moved while the AI was looking: throw it away */
+        if (!forced && this._lc !== changeAt) { this.aiDiscarded = (this.aiDiscarded || 0) + 1; return; } /* the board moved while the AI was looking: throw it away */
         const zones = {};
         let hand = false;
         S.ORGANS.forEach((o, i) => {
@@ -297,6 +312,12 @@ class VisionLive {
         this.zones = zones;
         this.aiHand = hand;
         this.aiFrameAt = frameAt;
+        this.aiLooks = (this.aiLooks || 0) + 1;
+        /* Readings that agree: the same thing seen in every zone, look after look, means the board is settled
+           even if the movement check missed or kept flagging. A new picture counts as a change on the board. */
+        const sig = S.ORGANS.map(o => zones[o].cls).join('|');
+        if (sig === this.runSig) this.runCount++;
+        else { if (forced && this.runSig != null) this._lc = Math.max(this._lc, frameAt); /* only a backup look moves the change time: after a still-board look it would only delay the verdict */ this.runSig = sig; this.runStart = frameAt; this.runCount = 1; }
         this.setHand(hand || this.markersHidden);
       }).catch(e => { this.aiError = (e && e.message) || String(e); console.warn('[vision] AI', e); }).finally(() => { this.aiBusy = false; });
     }
@@ -367,17 +388,20 @@ class VisionLive {
     if (this.aiError) return 'The AI stopped with an error: ' + this.aiError;
     if (this.aiBusy) return 'The AI is still looking at the board for the first time. Tap Run the check again in a few seconds.';
     if (this.aiDiscarded) return `The board kept changing while the AI looked (${this.aiDiscarded} times, ${Math.round(this.aiMs || 0)} ms per look). Keep hands, shadows and the tablet still, then run the check again.`;
-    if (S.run.now() - this.lastChange < this.settleMs) return 'The camera keeps seeing movement on the board (people, shadows, flickering light or a wobbling stand). Keep it still, then run the check again.';
+    if (performance.now() - this._lc < this.settleMs) return 'The camera keeps seeing movement on the board (people, shadows, flickering light or a wobbling stand). Keep it still, then run the check again.';
     return 'The camera AI has not looked at the board yet.';
   }
   read() {
-    const now = S.run.now();
-    const fresh = this.aiFrameAt >= this.lastChange + this.settleMs;
+    const now = performance.now();
+    const fresh = this.aiFrameAt >= this._lc + this.settleMs;
+    const still = fresh ? now - Math.max(this._lc, this._hc) : 0;
+    const agree = this.runCount >= 3 ? now - Math.max(this.runStart, this._hc) : 0;
     return {
       ready: this.seenBoard && this.aiFrameAt >= 0,
       hand: this.hand,
-      stableMs: this.hand || !fresh ? 0 : now - Math.max(this.lastChange, this.handClearAt),
-      handClearAt: this.handClearAt,
+      stableMs: this.hand ? 0 : Math.max(still, agree),
+      handClearAt: toRun(this._hc),
+      lastChange: toRun(this._lc),
       zones: JSON.parse(JSON.stringify(this.zones))
     };
   }

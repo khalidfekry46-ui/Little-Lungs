@@ -97,7 +97,9 @@ S.flatten = function (s) {
       ai_verdict: at.ai_verdict, ai_error: at.error || '', ai_zone: at.seenZone || '', ai_class: at.seenCls || '', ai_conf: at.conf != null ? +at.conf.toFixed(3) : null,
       time_to_place_ms: at.place_ms != null ? Math.round(at.place_ms) : null, response_ms: at.response_ms != null ? Math.round(at.response_ms) : null,
       timeout: !!at.timeout, hint_used: at.a === 2, item_result: it.result, item_points: it.points,
-      gt_verdict: at.gt || '', gt_source: at.gt_source || '', void: !!it.void, void_reason: it.void ? it.void.reason : ''
+      gt_verdict: at.gt || '', gt_source: at.gt_source || '', void: !!it.void, void_reason: it.void ? it.void.reason : '',
+      operator_confirmed: !!at.operator_confirmed, ai_looks: at.diag ? at.diag.ai_looks : null,
+      no_verdict_reason: at.timeout && at.diag ? S.noVerdictReason(at.diag) : ''
     }));
   });
   if (s.t1.build && s.t1.build.pieces) {
@@ -188,6 +190,17 @@ S.flattenAll = function (list) {
     Object.keys(out).forEach(k => out[k].push(...f[k]));
   });
   return out;
+};
+
+/* Why a try ended with no verdict, in words, from the counts kept while waiting */
+S.noVerdictReason = d => {
+  if (!d) return '';
+  if (!d.model) return 'AI model not loaded';
+  if (d.ai_error) return 'AI error: ' + d.ai_error;
+  if (d.ai_looks === 0) return 'the AI never looked at the board';
+  const parts = [['markers', 'corner markers covered'], ['hand', 'hand seen on the board'], ['moving', 'board not still'], ['unchanged', 'nothing new placed'], ['nothing', 'no piece seen in the zones']];
+  const [k, label] = parts.reduce((a, b) => (d[b[0]] || 0) > (d[a[0]] || 0) ? b : a);
+  return d.polls ? `${label} (${Math.round(100 * (d[k] || 0) / d.polls)}% of the time)` : '';
 };
 
 /* How many parts of a session were marked "technical problem" */

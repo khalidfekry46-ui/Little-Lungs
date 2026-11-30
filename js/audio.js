@@ -71,5 +71,7 @@ S.audio = (() => {
     if (muted || !window.speechSynthesis || S.run.speed > 1) return;
     try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = 0.95; speechSynthesis.speak(u); } catch (e) { /* no voice */ }
   }
-  return { play, cue, say, replay, stop, pauseAll, resumeAll, setMain, onMain, sayScore, unlock, setMuted: m => { muted = m; }, get lastMain() { return lastMain; } };
+  /* Many tablets (Huawei without Google services) have no speech voice: say() would be silent there */
+  const canSay = () => { try { return !!window.speechSynthesis && speechSynthesis.getVoices().some(v => /^en/i.test(v.lang)); } catch (e) { return false; } };
+  return { play, cue, say, canSay, replay, stop, pauseAll, resumeAll, setMain, onMain, sayScore, unlock, setMuted: m => { muted = m; }, get lastMain() { return lastMain; } };
 })();

@@ -251,8 +251,8 @@ S.test = (() => {
 
   async function pOverview() {
     if (!breathingOn()) {
-      page = S.ui.studentPage({ code: 'P05', lead: NB.overview, text: NB.overview_body, center: true });
-      S.audio.say(NB.overview + ' ' + NB.overview_body);
+      page = S.ui.studentPage({ code: 'P05', lead: NB.overview, text: NB.overview_body, clip: 'p05_overview_nb', center: true });
+      playMain('p05_overview_nb');
       await tapNext('Start', { auto: true });
       return;
     }
@@ -292,7 +292,7 @@ S.test = (() => {
 
   function observe() {
     const o = S.vision.read();
-    o.changedAt = Math.max(o.handClearAt || 0, (S.vision.lastChange || 0));
+    o.changedAt = Math.max(o.handClearAt || 0, (o.lastChange != null ? o.lastChange : S.vision.lastChange) || 0);
     return o;
   }
 
@@ -319,7 +319,8 @@ S.test = (() => {
     if (markerNagAt != null && now() - markerNagAt <= 12000 && markerNagAt >= hid) return;
     markerNagAt = now();
     S.ui.toast(S.TEXT.markers_covered);
-    S.audio.say(S.TEXT.markers_covered);
+    if (S.audio.canSay()) S.audio.say(S.TEXT.markers_covered);
+    else S.audio.cue('p07_move_hand'); /* Verity's recording; a covered corner square is almost always a hand */
   }
 
   async function waitPlacement(target, ms, since, total) {
@@ -328,10 +329,14 @@ S.test = (() => {
     const start = observe();
     const base = Object.fromEntries(S.ORGANS.map(z => [z, start.zones[z] ? start.zones[z].cls : 'empty']));
     const clock = markerClock();
+    /* Why there is no verdict yet, counted every poll, so a time-out can be explained afterwards */
+    const why = { hand: 0, markers: 0, moving: 0, unchanged: 0, nothing: 0, polls: 0 };
+    const looks0 = S.vision.aiLooks || 0;
     const r = await S.run.until(elRaw => {
       const el = clock(elRaw);
       if (el >= ms) return { timeout: true };
       const o = observe();
+      why.polls++;
       markerReminder();
       const remaining = ms - el;
       S.ui.setTimer(page, remaining, total || ms);
@@ -339,13 +344,19 @@ S.test = (() => {
       if (o.hand) { if (handSince == null) handSince = now(); if (firstHand == null) firstHand = now(); }
       else handSince = null;
       if (!nagged && handSince != null && now() - handSince > T.handNagMs && !S.vision.markersHidden && !S.boardEmpty(o.zones)) { nagged = true; S.audio.cue('p07_move_hand'); }
-      if (o.hand || o.stableMs < T.stableMs || o.changedAt <= since) return null;
+      if (o.hand) { why[S.vision.markersHidden ? 'markers' : 'hand']++; return null; }
+      if (o.stableMs < T.stableMs) { why.moving++; return null; }
+      if (o.changedAt <= since) { why.unchanged++; return null; }
       const j = S.judge(target, o.zones, thr, { base, long: o.stableMs >= T.letGoMs });
+      if (!j) why.nothing++;
       return j ? { ...j, handClearAt: o.handClearAt, firstHand } : null;
     }, null);
-    if (!r.ok || r.value.timeout) { if (page && page.stage) page.stage.classList.remove('timer-stopped'); return { timeout: true }; }
     if (page && page.stage) page.stage.classList.remove('timer-stopped');
-    return { ...r.value, verdictAt: now() };
+    const v = S.vision;
+    const diag = { ...why, ai_looks: (v.aiLooks || 0) - looks0, ai_error: v.aiError || '', model: v.kind !== 'live' || !!(S.zoneAI && S.zoneAI.model),
+      last_seen: S.ORGANS.map(z => `${z}:${(observe().zones[z] || {}).cls || '?'}`).join(' ') };
+    if (!r.ok || r.value.timeout) return { timeout: true, diag };
+    return { ...r.value, verdictAt: now(), diag };
   }
 
   /* After each placement the student has 10 seconds to put the piece back in the tray.
@@ -364,10 +375,12 @@ S.test = (() => {
   }
 
   function recordAttempt(it, a, res, attemptStart) {
-    const rec = { a, timeout: !!res.timeout, t_start: attemptStart };
+    const rec = { a, timeout: !!res.timeout, t_start: attemptStart, diag: res.diag };
     if (res.timeout) { rec.ai_verdict = 'timeout'; }
     else {
-      rec.ai_verdict = res.verdict === 'cant_verify' ? 'cant_verify' : res.verdict;
+      /* Judged by the operator because the camera could not look: not an AI verdict, so it stays out of the AI accuracy */
+      rec.ai_verdict = res.operator_confirmed ? 'no_reading' : res.verdict === 'cant_verify' ? 'cant_verify' : res.verdict;
+      if (res.operator_confirmed) { rec.operator_confirmed = true; rec.operator_verdict = res.verdict; }
       rec.error = res.error; rec.seenZone = res.seenZone; rec.seenCls = res.seenCls; rec.conf = res.conf;
       rec.place_ms = res.handClearAt - attemptStart;
       rec.response_ms = res.verdictAt - res.handClearAt;
@@ -380,15 +393,34 @@ S.test = (() => {
     return rec;
   }
 
+  /* Safety net: time ran out but the camera AI never managed to look at the board during the attempt
+     (model not loaded, AI error, markers never all visible). That is the station's failure, not the student's:
+     the operator judges the piece instead of the student losing it. */
+  async function rescueNoReading(it, res) {
+    if (!res.timeout || S.vision.kind !== 'live' || !res.diag) return res;
+    const d = res.diag;
+    const blind = !d.model || d.ai_error || d.ai_looks === 0 || d.markers > d.polls * 0.8;
+    if (!blind) return res;
+    log('camera_no_reading', `${it.organ}: ${JSON.stringify(d)}`);
+    if (!(await guard(S.ui.askPin('The camera could not check this piece')))) return res;
+    const ok = await S.ui.confirmBox(`Is the ${S.ORGAN_NAME[it.organ].toLowerCase()} placed correctly?`,
+      `The camera could not look at the board during this try (${!d.model ? 'the AI model is not loaded' : d.ai_error ? 'AI error: ' + d.ai_error : d.ai_looks === 0 ? 'no AI reading' : 'corner markers covered'}). Look at the board and judge it yourself.`, 'Correct', 'Not correct');
+    if (!ok) return res;
+    return { verdict: 'correct', error: null, seenZone: it.organ, seenCls: 'operator', conf: null, operator_confirmed: true, handClearAt: now(), verdictAt: now(), diag: d };
+  }
+
   async function placementItem(it) {
     const clip = `p07_${it.organ}_L${it.level}`;
     page = S.ui.studentPage({ code: 'P07', progress: `Task 1 of 2, piece ${it.n} of 5`, lead: S.PROMPTS[it.organ][it.level], clip, visual: S.vision.preview() });
     S.ui.simPanel.setTarget(it.organ);
     S.ui.setTimer(page, T.itemMs, T.itemMs);
+    /* A piece put down while the instruction is still playing counts: changes are looked for from the moment the
+       prompt appears (the board was cleared before it), not from the end of the audio. */
+    const promptAt = now();
     await playMain(clip);
     let since = now();
     S.vision.onPrompt(it.organ, it.level, 1);
-    let res = await waitPlacement(it.organ, T.itemMs, since - 1);
+    let res = await rescueNoReading(it, await waitPlacement(it.organ, T.itemMs, promptAt - 1));
     recordAttempt(it, 1, res, since);
     if (res.timeout) {
       it.result = 'timeout'; it.points = 0;
@@ -403,10 +435,11 @@ S.test = (() => {
     } else {
       S.ui.setTimer(page, T.hintMs, T.hintMs);
       page.setText(S.HINTS[it.organ]);
+      const hintAt = now();
       await playMain(`p07_hint_${it.organ}`);
       since = now();
       S.vision.onPrompt(it.organ, it.level, 2);
-      res = await waitPlacement(it.organ, T.hintMs, since);
+      res = await rescueNoReading(it, await waitPlacement(it.organ, T.hintMs, hintAt));
       recordAttempt(it, 2, res, since);
       if (res.timeout) {
         it.result = 'wrong'; it.points = 0;
@@ -506,14 +539,14 @@ S.test = (() => {
 
   /* Breathing trials switched off in Settings: Task 2 is the graph questions on the sample graph, then reading */
   async function task2Questions() {
-    page = S.ui.studentPage({ code: 'P11', progress: 'Task 2 of 2', title: NB.t2_title, text: NB.t2_body, visual: task2Visual(S.art.heartbeat()) });
-    S.audio.say(NB.t2_title + ' ' + NB.t2_body);
+    page = S.ui.studentPage({ code: 'P11', progress: 'Task 2 of 2', title: NB.t2_title, text: NB.t2_body, clip: 'p11_t2_nb', visual: task2Visual(S.art.heartbeat()) });
+    playMain('p11_t2_nb');
     log('breathing_task_off');
     await tapNext('Next', { auto: true });
     await graphQuestions();
     await readingSection();
-    page = S.ui.studentPage({ code: 'P20', progress: 'Task 2 of 2', text: NB.done, visual: task2Visual() });
-    S.audio.say(NB.done);
+    page = S.ui.studentPage({ code: 'P20', progress: 'Task 2 of 2', text: NB.done, clip: 'p20_t2_complete_nb', visual: task2Visual() });
+    playMain('p20_t2_complete_nb');
     await tapNext('Next', { auto: true });
   }
 
@@ -743,8 +776,8 @@ S.test = (() => {
       page = S.ui.studentPage({ code: 'P16', progress: 'Task 2 of 2, graph questions', text: S.TEXT[clip], clip, visual: S.graph.panels(g), layout: 'wide' });
       playMain(clip);
     } else {
-      page = S.ui.studentPage({ code: 'P16', progress: 'Task 2 of 2, graph questions', text: NB.graph, visual: S.graph.panels(g), layout: 'wide' });
-      S.audio.say(NB.graph);
+      page = S.ui.studentPage({ code: 'P16', progress: 'Task 2 of 2, graph questions', text: NB.graph, clip: 'p16_graph_sample', visual: S.graph.panels(g), layout: 'wide' });
+      playMain('p16_graph_sample');
     }
     await tapNext('Next', { auto: true });
     for (let i = 0; i < S.GRAPH_QUESTIONS.length; i++) {

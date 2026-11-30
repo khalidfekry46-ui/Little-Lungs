@@ -402,7 +402,7 @@ S.admin = (() => {
       if (!it.attempts.length) { plRows.push(h('tr', null, h('td', null, `Piece ${it.n}`), h('td', null, S.ORGAN_NAME[it.organ] || 'Not reached'), h('td', null, it.level ? `Level ${it.level}` : ''), h('td', null, ''), h('td', { colspan: 2 }, 'Not finished'), vc())); return; }
       it.attempts.forEach(a => {
         const cells = [h('td', null, `Piece ${it.n}`), h('td', null, S.ORGAN_NAME[it.organ]), h('td', null, `Level ${it.level}`), h('td', null, a.a === 1 ? 'First try' : 'After hint')];
-        if (a.ai_verdict === 'timeout') cells.push(h('td', { colspan: 2 }, 'Time ran out, nothing to check'));
+        if (a.ai_verdict === 'timeout') cells.push(h('td', { colspan: 2 }, 'Time ran out, nothing to check', a.diag ? h('div', { class: 'muted small' }, 'Camera: ' + S.noVerdictReason(a.diag)) : null));
         else cells.push(h('td', null, seg([['correct', 'Correct'], ['wrong', 'Wrong']], a.gt_source === 'recorder' ? a.gt : (a.gt_source === 'sim' ? a.gt : null), v => setGt(a, v)), srcNote(a)),
           aiCell(`${a.ai_verdict}${a.error ? ', ' + a.error.replace(/_/g, ' ') : ''}`));
         if (a === it.attempts[0]) cells.push(vc());
