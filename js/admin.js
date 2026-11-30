@@ -741,7 +741,22 @@ S.admin = (() => {
         h('p', { class: 'muted small' }, 'Passwords are stored on this tablet only, as a salted hash. A student signs in on each tablet they use.')),
       h('section', null, h('h2', null, 'Cloud'),
         field('syncUrl', 'Cloud link (Apps Script web app URL)', text('syncUrl', { placeholder: 'https://script.google.com/macros/s/.../exec' })),
-        field('syncKey', 'Sync key', text('syncKey'), 'The same word you saved as SYNC_KEY in the Apps Script.')),
+        field('syncKey', 'Sync key', text('syncKey'), 'The same word you saved as SYNC_KEY in the Apps Script.'),
+        (() => {
+          /* Checks the link and the key without saving: reads the Sheet once and counts its rows */
+          const out = h('span', { class: 'muted' });
+          return h('div', { class: 'row wrap' }, h('button', { class: 'btn', type: 'button', onclick: async () => {
+            const url = f.syncUrl.value.trim(), key = f.syncKey.value.trim();
+            if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)) { out.textContent = 'The link should start with https://script.google.com/ and end with /exec.'; return; }
+            out.textContent = 'Testing...';
+            try {
+              const j = await (await fetch(`${url}?action=export&key=${encodeURIComponent(key)}`)).json();
+              if (!j.ok) { out.textContent = j.error === 'Wrong sync key' ? 'The Sheet answered, but the sync key does not match SYNC_KEY in the script.' : `The Sheet answered with an error: ${j.error}`; return; }
+              const n = Object.values(j.tables || {}).reduce((t, r) => t + (r ? r.length : 0), 0);
+              out.textContent = `Connected. The Sheet has ${n} rows so far. Tap Save settings.`;
+            } catch (e) { out.textContent = navigator.onLine ? 'No answer. Check the link, and that the deployment says Who has access: Anyone.' : 'This tablet is offline.'; }
+          } }, 'Test the cloud link'), out);
+        })()),
       h('section', null, h('h2', null, 'Thresholds'),
         field('confThreshold', 'Camera confidence needed for a verdict (0 to 1)', numIn('confThreshold', { min: 0, max: 1 })),
         field('hrSwingThreshold', 'Smallest heart-rate swing for the student’s own graph (bpm)', numIn('hrSwingThreshold', { min: 0 }))),
