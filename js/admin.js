@@ -762,6 +762,24 @@ S.admin = (() => {
               out.textContent = `Connected. The Sheet has ${n} rows so far. Tap Save settings.`;
             } catch (e) { out.textContent = `Unexpected answer (HTTP ${res.status}): ${body.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160)}`; }
           } }, 'Test the cloud link'), out);
+        })(),
+        field('submitKey', 'Student phone key', text('submitKey'), 'A second word, saved as SUBMIT_KEY in the Apps Script. It lets students\u2019 phones add their answers and nothing else (it cannot read or change the Sheet).'),
+        (() => {
+          /* The link students open on their own phones: the questions only, with the cloud link and the student key built in */
+          const out = h('div', { class: 'muted', style: 'word-break: break-all' });
+          const make = () => {
+            const u = f.syncUrl.value.trim(), k = f.submitKey.value.trim();
+            if (!u || !k) { out.textContent = 'Fill in the cloud link and the student phone key first.'; return null; }
+            if (k === f.syncKey.value.trim()) { out.textContent = 'Use a different word from the sync key: the sync key can read and change the whole Sheet.'; return null; }
+            const enc = btoa(JSON.stringify({ u, k })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+            return new URL('quiz/#s=' + enc, location.href.split('#')[0].replace(/[^/]*$/, '')).href;
+          };
+          return h('div', { class: 'row wrap' }, h('button', { class: 'btn', type: 'button', onclick: async () => {
+            const link = make();
+            if (!link) return;
+            out.textContent = link;
+            try { await navigator.clipboard.writeText(link); out.prepend(h('strong', null, 'Copied. '), ' '); } catch (e) { /* select it by hand */ }
+          } }, 'Student phone link'), out);
         })()),
       h('section', null, h('h2', null, 'Thresholds'),
         field('confThreshold', 'Camera confidence needed for a verdict (0 to 1)', numIn('confThreshold', { min: 0, max: 1 })),

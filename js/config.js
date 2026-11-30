@@ -3,7 +3,7 @@
 window.S = window.S || {};
 
 S.APP_VERSION = '1.2.0';
-S.BUILD = '1.9.11';   /* keep equal to VERSION in sw.js */
+S.BUILD = '1.9.12';   /* keep equal to VERSION in sw.js */
 S.APP_NAME = 'Little Lungs: Smart Anatomy Test';
 S.CONTACT_EMAIL = 'Khalidfekry46@gmail.com';
 
@@ -66,6 +66,8 @@ S.TEXT = {
   p19_time_up: 'Time is up for this passage.',
   p06_t1_directions: 'Task 1: Anatomy assembly. You will hear one instruction at a time. Take the correct piece from the tray and place it on the board. Then move your hand away so the camera can check it. You have thirty seconds for each piece. After each check, return the piece to the tray. Tap Start when you are ready.',
   p07_move_hand: 'Please move your hand away from the board so I can check your answer.',
+  phone_overview: 'This test has two parts. First, three questions about a sample graph of breathing and heart rate. Then, two short reading passages, with five minutes and five questions each.',
+  phone_overview_body: 'It takes about fifteen minutes. Work on your own, and do not leave this page until you see that your answers were sent. Tap Start when you are ready.',
   markers_covered: 'Please keep all 4 black corner squares uncovered, so the camera can see the board.',
   p07_10s_left: 'Ten seconds left.',
   p07_time_up: 'Time is up. Please return the piece to the tray.',
@@ -226,6 +228,7 @@ S.DEFAULT_SETTINGS = {
   visionMode: 'sim',
   syncUrl: '',
   syncKey: '',
+  submitKey: '',
   confThreshold: 0.8,
   hrSwingThreshold: 2,
   mirrorDuringTrials: false,

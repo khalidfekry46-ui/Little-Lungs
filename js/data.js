@@ -13,7 +13,7 @@ S.score = function (session) {
   const items = t1.items.filter(ok);
   const build = t1.build && ok(t1.build) ? t1.build : null;
   const aRaw = items.reduce((t, i) => t + (i.points || 0), 0) + ((build && build.points) || 0);
-  const aMax = S.ANATOMY_MAX - t1.items.filter(i => !ok(i)).reduce((t, i) => t + S.ITEM_MAX[i.n - 1], 0) - (t1.build && !ok(t1.build) ? 5 : 0);
+  const aMax = !S.anatomyRan(session) ? 0 : S.ANATOMY_MAX - t1.items.filter(i => !ok(i)).reduce((t, i) => t + S.ITEM_MAX[i.n - 1], 0) - (t1.build && !ok(t1.build) ? 5 : 0);
   const trialPts = (t2.trials || []).reduce((t, tr) => t + (tr.points || 0), 0);
   const graphAns = (t2.answers || []).filter(a => String(a.qid).startsWith('B'));
   const ansPts = graphAns.filter(ok).reduce((t, a) => t + (a.correct ? 1 : 0), 0);
@@ -61,7 +61,9 @@ S.newSession = function () {
 
 /* The Pico counts only when the breathing trials ran: with them switched off, a session with a live camera is real data */
 S.breathingRan = s => !(s.mode && s.mode.breathing === false);
-S.isSimulated = s => !!(s.demo || (s.mode && ((s.mode.pico === 'sim' && S.breathingRan(s)) || s.mode.vision === 'sim')));
+/* Task 1 is not taken on a student's phone (questions only), so the camera setting does not matter there */
+S.anatomyRan = s => !(s.mode && s.mode.anatomy === false);
+S.isSimulated = s => !!(s.demo || (s.mode && ((s.mode.pico === 'sim' && S.breathingRan(s)) || (s.mode.vision === 'sim' && S.anatomyRan(s)))));
 
 /* Flat rows, one table per kind. Names stay in Roster only. */
 S.flatten = function (s) {
@@ -75,7 +77,7 @@ S.flatten = function (s) {
   const servo = (s.t2.servo || []).filter(Number.isFinite);
   const sessions = [{
     ...base, student_code: s.student.code, grade: s.student.grade, age: s.student.age, prior_study: s.student.prior,
-    device_label: dev.label, pico_mode: s.mode.pico, vision_mode: s.mode.vision, breathing_task: S.breathingRan(s), demo: !!s.demo, simulated,
+    device_label: dev.label, pico_mode: s.mode.pico, vision_mode: s.mode.vision, breathing_task: S.breathingRan(s), anatomy_task: S.anatomyRan(s), student_phone: !!s.mode.phone, demo: !!s.demo, simulated,
     started_at: s.started_at, ended_at: s.ended_at, duration_s: s.duration_s,
     station_status: s.station && s.station.status, end_status: s.end && s.end.status, end_note: s.end && s.end.note,
     valid: s.review.valid !== false, exclude_reason: s.review.exclude_reason || '',

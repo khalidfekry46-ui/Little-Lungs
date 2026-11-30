@@ -18,12 +18,22 @@ var TABS = ['Roster', 'Sessions', 'Placements', 'Trials', 'Breaths', 'Answers', 
 /* Recorder: one row per student from the recorder's phone page (recorder/), keyed by its own session_id (REC-...) */
 var PHOTO_FOLDER = 'Anatomy Station board photos';
 
+/* Student phones (quiz/ page) use a second key, SUBMIT_KEY, that can only add a finished phone session
+   (session id starting with PH) to the tabs below. It cannot read, delete or change anything else. */
+var PHONE_TABS = ['Roster', 'Sessions', 'Answers', 'Reading', 'Events', 'Usability'];
+
 function doPost(e) {
   var lock = LockService.getScriptLock();
-  lock.waitLock(20000);
+  if (!lock.tryLock(28000)) return json({ ok: false, error: 'Busy, try again' }); /* many phones at once: they retry */
   try {
     var body = JSON.parse(e.postData.contents);
-    if (!keyOk(body.key)) return json({ ok: false, error: 'Wrong sync key' });
+    if (!keyOk(body.key)) {
+      if (!submitKeyOk(body.key)) return json({ ok: false, error: 'Wrong sync key' });
+      if (body.type || !body.session_id || String(body.session_id).indexOf('PH') !== 0 || !body.tables) return json({ ok: false, error: 'Not allowed with the student key' });
+      var sb = SpreadsheetApp.getActiveSpreadsheet();
+      PHONE_TABS.forEach(function (name) { if (body.tables[name]) upsert(sb, name, body.session_id, body.tables[name]); });
+      return json({ ok: true, session_id: body.session_id });
+    }
     if (body.type === 'photo') return json(savePhoto(body));
     if (body.type === 'delete') {
       var book = SpreadsheetApp.getActiveSpreadsheet();
@@ -54,7 +64,7 @@ function doPost(e) {
 
 function doGet(e) {
   var p = (e && e.parameter) || {};
-  if (p.action === 'ping') return json({ ok: keyOk(p.key), error: keyOk(p.key) ? '' : 'Wrong sync key', message: 'Anatomy Station sync is running' });
+  if (p.action === 'ping') { var good = keyOk(p.key) || submitKeyOk(p.key); return json({ ok: good, error: good ? '' : 'Wrong sync key', message: 'Anatomy Station sync is running' }); }
   if (p.action !== 'export') return json({ ok: true, message: 'Anatomy Station sync is running' });
   if (!keyOk(p.key)) return json({ ok: false, error: 'Wrong sync key' });
   var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -72,6 +82,11 @@ function doGet(e) {
     });
   });
   return json({ ok: true, tables: tables });
+}
+
+function submitKeyOk(k) {
+  var key = PropertiesService.getScriptProperties().getProperty('SUBMIT_KEY');
+  return !!key && k === key;
 }
 
 function keyOk(k) {

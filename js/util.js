@@ -195,7 +195,7 @@ S.store = (() => {
   function open() {
     if (dbp) return dbp;
     dbp = new Promise((resolve, reject) => {
-      const req = indexedDB.open('anatomy-station', 3);
+      const req = indexedDB.open(window.LL_STORE || 'anatomy-station', 3); /* the student-phone page keeps its own store */
       req.onupgradeneeded = () => {
         const db = req.result;
         const make = (n, o) => { if (!db.objectStoreNames.contains(n)) db.createObjectStore(n, o); };
@@ -233,7 +233,7 @@ S.store = (() => {
 
 /* Settings live in localStorage so they load instantly. */
 S.settings = (() => {
-  const KEY = 'anatomy-station-settings';
+  const KEY = window.LL_SETTINGS || 'anatomy-station-settings';
   let cache = null;
   function load() {
     if (cache) return cache;

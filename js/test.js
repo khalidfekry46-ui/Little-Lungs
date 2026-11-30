@@ -61,19 +61,34 @@ S.test = (() => {
   }
 
   /* ---------- Session start and end ---------- */
-  async function start(stationResult) {
+  /* Student's own phone (quiz/ page): questions only. No operator, no camera, no belts, no password,
+     no score shown (classmates take it at the same time). */
+  let phone = false;
+  async function start(stationResult, opts = {}) {
     const st = S.settings.get();
-    S.run.reset(st.visionMode === 'sim' && st.picoMode === 'sim' ? Number(st.simSpeed) || 1 : 1); /* a live part always runs in real time */
+    phone = !!opts.phone;
+    S.run.reset(phone ? 1 : st.visionMode === 'sim' && st.picoMode === 'sim' ? Number(st.simSpeed) || 1 : 1); /* a live part always runs in real time */
     abortPromise = new Promise((_, rej) => { abortReject = rej; });
     abortPromise.catch(() => {});
     session = S.newSession();
+    if (phone) Object.assign(session.mode, { anatomy: false, breathing: false, phone: true, vision: 'none', pico: 'none' });
     session.station = stationResult;
     if (stationResult && stationResult.practice) { session.review.valid = false; session.review.exclude_reason = 'Practice: started with failed station checks (' + stationResult.failed + ')'; }
     log('session_start');
     await save();
-    S.sync.live.start(() => session);
+    if (!phone) S.sync.live.start(() => session);
     let status = 'completed', note = '';
     try {
+      if (phone) {
+        await pForm();
+        await pConsent();
+        await pPhoneOverview();
+        await graphQuestions();
+        await readingSection();
+        await pUsability();
+        await pPhoneDone();
+        throw { name: 'PhoneDone' };
+      }
       await pWelcome();
       await pForm();
       await pConsent();
@@ -87,7 +102,8 @@ S.test = (() => {
       status = end.status;
       note = end.note;
     } catch (e) {
-      if (e && e.name === 'Abort') { status = 'aborted'; note = session._abortNote || 'Ended early by the operator'; }
+      if (e && e.name === 'PhoneDone') { /* finished normally on a phone */ }
+      else if (e && e.name === 'Abort') { status = 'aborted'; note = session._abortNote || 'Ended early by the operator'; }
       else { console.error(e); status = 'problem'; note = 'App error: ' + (e && e.message); }
     } finally {
       offs.forEach(f => f());
@@ -95,7 +111,7 @@ S.test = (() => {
       S.audio.stop();
       if (S.ui.liveStop) S.ui.liveStop();
     }
-    await finish(status, note);
+    return finish(status, note);
   }
 
   async function finish(status, note) {
@@ -107,15 +123,16 @@ S.test = (() => {
     log('session_end', status);
     S.sync.live.stop();
     await save();
-    S.sync.session(session).catch(() => {});
     const done = session;
     session = null;
+    if (phone) return done; /* the phone page sends it and shows the result */
+    S.sync.session(done).catch(() => {});
     S.admin.home(`Session ${done.student.code} saved (${status === 'completed' ? 'completed normally' : status === 'aborted' ? 'ended early' : 'had a problem'}).`);
   }
 
   /* Press-and-hold menu for the operator: pause, flag a problem, or end the session */
   async function operatorMenu() {
-    if (!session || menuOpen) return;
+    if (!session || menuOpen || phone) return; /* no operator on a student's phone */
     menuOpen = true;
     const ok = await S.ui.askPin('Operator menu');
     if (!ok) { menuOpen = false; return; }
@@ -152,6 +169,16 @@ S.test = (() => {
   }
 
   /* ---------- Before the test ---------- */
+  async function pPhoneOverview() {
+    page = S.ui.studentPage({ code: 'P05', lead: S.TEXT.phone_overview, text: S.TEXT.phone_overview_body, center: true });
+    await tapNext('Start');
+  }
+
+  async function pPhoneDone() {
+    page = S.ui.studentPage({ code: 'P22', lead: 'Thank you!', text: 'Your answers are being sent. Please keep this page open until it says they were sent.', center: true, verity: 'big' });
+    await S.run.wait(300);
+  }
+
   async function pWelcome() {
     page = S.ui.studentPage({ code: 'P01', lead: P.P01.lead, text: P.P01.body, clip: 'p01_welcome_v2', center: true, verity: 'big' });
     playMain('p01_welcome_v2');
@@ -191,7 +218,7 @@ S.test = (() => {
       else if (!pr) err.textContent = 'Answer the question about the respiratory system.';
       else {
         const simFast = S.settings.get().simAutoStudent && S.settings.get().visionMode === 'sim' && S.run.speed > 1;
-        if (!simFast) {
+        if (!simFast && !phone) {
           /* The student's own password: the same one opens Prep and History */
           const id = sid.value.trim();
           const box = h('div');

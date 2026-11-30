@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Little Lungs questions</title>
+  <!-- Every file (styles, scripts, Verity's clips) is the main app's: paths start one folder up -->
+  <base href="../">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;700;800&display=swap">
+  <link rel="stylesheet" href="css/app.css">
+  <style>
+    .qhome { max-width: 34rem; margin: 0 auto; padding: 24px 16px 40px; text-align: center; }
+    .qhome h1 { margin: .4rem 0 .3rem; }
+    .qhome p { margin: .5rem auto; }
+    .qhome .btn { margin-top: 1rem; min-width: 12rem; }
+    .qhome .status { font-size: 1.15rem; font-weight: 700; margin-top: 1rem; }
+    .qhome .status.ok { color: #1b7d3a; }
+    .qhome .status.wait { color: #8a5a00; }
+    .qhome .code { font-size: 1.6rem; font-weight: 800; letter-spacing: .05em; }
+    .qhome .small { font-size: .9rem; opacity: .8; }
+    .qhome label.snd { display: inline-flex; gap: .5rem; align-items: center; margin-top: .8rem; }
+  </style>
+</head>
+<body>
+  <div id="app" data-view="student"><p class="boot">Loading...</p></div>
+  <noscript>This page needs JavaScript turned on.</noscript>
+  <script>
+    /* This page keeps its own saved data, separate from the station app on the same device */
+    window.LL_STORE = 'little-lungs-phone';
+    window.LL_SETTINGS = 'little-lungs-phone-settings';
+  </script>
+  <script src="js/config.js"></script>
+  <script src="js/util.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/accounts.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/graphs.js"></script>
+  <script src="js/passages.js"></script>
+  <script src="js/reading.js"></script>
+  <script src="js/sync.js"></script>
+  <script src="js/test.js"></script>
+  <script>
+  /* Little Lungs on a student's own phone: the graph questions, the two reading passages and the usability
+     questionnaire, exactly as on the tablet. Answers are saved on the phone first and sent to the project's
+     Google Sheet with the student key from the link (it can only add phone sessions, nothing else). */
+  (async function () {
+    const { h } = S.util;
+    S.vision = { kind: 'none', preview: () => null };
+    const root = S.ui.root();
+
+    /* The teacher's link carries the cloud address and the student key: #s=<base64> */
+    const m = location.hash.match(/s=([A-Za-z0-9_-]+)/);
+    if (m) {
+      try {
+        const c = JSON.parse(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')));
+        if (c.u && c.k) S.settings.save({ syncUrl: c.u, syncKey: c.k });
+      } catch (e) { /* bad link: handled below */ }
+      history.replaceState(null, '', location.pathname);
+    }
+    let st = S.settings.get();
+    if (!/^PH/.test(st.deviceCode)) S.settings.save({ deviceCode: 'PH' + S.util.rand4().toUpperCase(), deviceLabel: 'Student phone', picoMode: 'none', visionMode: 'none', breathingTask: false, simAutoStudent: false });
+    st = S.settings.get();
+    let sound = false;
+    S.audio.setMuted(true);
+
+    const screen = (...kids) => { root.dataset.view = 'student'; root.replaceChildren(h('div', { class: 'qhome' }, S.art.verity('big'), ...kids)); };
+    const sessions = async () => ((await S.store.sessions()) || []).filter(x => x.end && !x.demo);
+
+    async function upload(s) {
+      const status = h('p', { class: 'status wait' }, 'Sending your answers...');
+      const retry = S.ui.button('Try again now', () => { wake && wake(); });
+      retry.style.display = 'none';
+      const keep = h('p', { class: 'small' }, 'Keep this page open until it says your answers were sent.');
+      screen(h('h1', null, 'Thank you!'), status,
+        h('p', null, 'Your code'), h('p', { class: 'code' }, s.student.code), keep, retry);
+      let wake = null, tries = 0;
+      window.addEventListener('online', () => wake && wake());
+      for (;;) {
+        tries++;
+        const ok = await S.sync.session(s).catch(() => false);
+        if (ok) {
+          status.className = 'status ok';
+          status.textContent = 'Your answers were sent. You can close this page.';
+          retry.remove(); keep.remove();
+          return;
+        }
+        status.className = 'status wait';
+        status.textContent = navigator.onLine ? `Not sent yet (${s.sync.error || 'busy'}). Trying again...` : 'No internet. Your answers are saved on this phone; they will be sent when the internet is back.';
+        retry.style.display = '';
+        await new Promise(r => { wake = r; setTimeout(r, Math.min(30000, 3000 * tries) + Math.random() * 2000); });
+      }
+    }
+
+    async function home() {
+      if (!st.syncUrl) {
+        screen(h('h1', null, 'Little Lungs'), h('p', null, 'This link is not complete. Ask your teacher for the full link and open it again.'));
+        return;
+      }
+      const done = await sessions();
+      const unsent = done.filter(x => !x.sync.synced_at);
+      if (unsent.length) return upload(unsent[unsent.length - 1]);
+      const finished = done.filter(x => x.end.status === 'completed');
+      const snd = h('input', { type: 'checkbox' });
+      snd.addEventListener('change', () => { sound = snd.checked; S.audio.setMuted(!sound); });
+      const startBtn = S.ui.button('Start', async () => {
+        S.audio.unlock();
+        root.replaceChildren();
+        window.onbeforeunload = e => { e.preventDefault(); e.returnValue = ''; };
+        const done = await S.test.start(null, { phone: true });
+        window.onbeforeunload = null;
+        upload(done);
+      });
+      screen(h('h1', null, 'Little Lungs'),
+        h('p', null, finished.length ? `You already finished on this phone (code ${finished[finished.length - 1].student.code}). Thank you!` : 'Reading and graph questions about breathing and the heart. It takes about fifteen minutes.'),
+        finished.length ? h('p', { class: 'small' }, 'Start again only if your teacher asks you to.') : null,
+        h('label', { class: 'snd' }, snd, h('span', null, 'Read the instructions aloud (use earphones)')),
+        h('div', null, startBtn));
+    }
+    home();
+  })();
+  </script>
+</body>
+</html>
