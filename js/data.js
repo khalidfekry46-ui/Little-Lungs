@@ -12,7 +12,7 @@ S.score = function (session) {
   const ok = x => !(x && x.void);
   const items = t1.items.filter(ok);
   const build = t1.build && ok(t1.build) ? t1.build : null;
-  const aRaw = items.reduce((t, i) => t + (i.points || 0), 0) + ((build && build.points) || 0);
+  const aRaw = items.reduce((t, i) => t + (i.points || 0), 0) + ((build && t1.qualified !== false && build.points) || 0);
   const aMax = !S.anatomyRan(session) ? 0 : S.ANATOMY_MAX - t1.items.filter(i => !ok(i)).reduce((t, i) => t + S.ITEM_MAX[i.n - 1], 0) - (t1.build && !ok(t1.build) ? 5 : 0);
   const trialPts = (t2.trials || []).reduce((t, tr) => t + (tr.points || 0), 0);
   const graphAns = (t2.answers || []).filter(a => String(a.qid).startsWith('B'));

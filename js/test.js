@@ -312,7 +312,9 @@ S.test = (() => {
     }
     session.t1.highest_level = highest;
     session.t1.qualified = firstCorrect >= 4;
-    if (session.t1.qualified) await fullBuild();
+    /* Task 1 only: every student does the full build (more full-build data for the station's evaluation).
+       Its points still count only for students who qualified, so scores stay comparable with the full test. */
+    if (session.t1.qualified || !S.task2Ran(session)) await fullBuild();
     if (!S.task2Ran(session)) {
       page = S.ui.studentPage({ code: 'P10', progress: 'Task 1', lead: P.P10.lead, text: 'Tap Next to continue.', clip: 'p10_t1_only', center: true, verity: 'big' });
       playMain('p10_t1_only');
@@ -496,10 +498,10 @@ S.test = (() => {
   }
 
   async function fullBuild() {
-    page = S.ui.studentPage({ code: 'P08', progress: 'Task 1 of 2, full build', title: P.P08.title, text: P.P08.body, clip: 'p08_build_directions', visual: S.art.organsScan() });
+    page = S.ui.studentPage({ code: 'P08', progress: t1Label() + ', full build', title: P.P08.title, text: P.P08.body, clip: 'p08_build_directions', visual: S.art.organsScan() });
     playMain('p08_build_directions');
     await tapNext('Start', { auto: true });
-    page = S.ui.studentPage({ code: 'P09', progress: 'Task 1 of 2, full build', lead: 'Build the complete chest model.', text: 'Tap Done when you have finished.', clip: 'p08_build_directions', visual: S.vision.preview() });
+    page = S.ui.studentPage({ code: 'P09', progress: t1Label() + ', full build', lead: 'Build the complete chest model.', text: 'Tap Done when you have finished.', clip: 'p08_build_directions', visual: S.vision.preview() });
     const build = { pieces: [], timeout: false, points: 0 };
     session.t1.build = build;
     let doneTap = false;
