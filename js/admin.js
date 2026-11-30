@@ -749,12 +749,18 @@ S.admin = (() => {
             const url = f.syncUrl.value.trim(), key = f.syncKey.value.trim();
             if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)) { out.textContent = 'The link should start with https://script.google.com/ and end with /exec.'; return; }
             out.textContent = 'Testing...';
+            let res, body;
+            try { res = await fetch(`${url}?action=export&key=${encodeURIComponent(key)}`); body = await res.text(); }
+            catch (e) { out.textContent = navigator.onLine ? 'The browser could not read an answer. This almost always means Who has access is not "Anyone" (Google sends a sign-in page instead). Open the link in a browser tab to check.' : 'This device is offline.'; return; }
+            if (/Script function not found: doGet/i.test(body)) { out.textContent = 'The deployment has no code in it: save the script first, then Deploy > Manage deployments > Edit > New version > Deploy.'; return; }
+            if (/accounts\.google\.com|ServiceLogin|Sign in/i.test(body)) { out.textContent = 'Google asked for a sign-in: set Who has access to "Anyone" (not "Anyone with a Google account").'; return; }
+            if (/unable to open the file|Page Not Found/i.test(body)) { out.textContent = 'Google says this link does not exist. Copy the Web app URL again from Deploy > Manage deployments.'; return; }
             try {
-              const j = await (await fetch(`${url}?action=export&key=${encodeURIComponent(key)}`)).json();
+              const j = JSON.parse(body);
               if (!j.ok) { out.textContent = j.error === 'Wrong sync key' ? 'The Sheet answered, but the sync key does not match SYNC_KEY in the script.' : `The Sheet answered with an error: ${j.error}`; return; }
               const n = Object.values(j.tables || {}).reduce((t, r) => t + (r ? r.length : 0), 0);
               out.textContent = `Connected. The Sheet has ${n} rows so far. Tap Save settings.`;
-            } catch (e) { out.textContent = navigator.onLine ? 'No answer. Check the link, and that the deployment says Who has access: Anyone.' : 'This tablet is offline.'; }
+            } catch (e) { out.textContent = `Unexpected answer (HTTP ${res.status}): ${body.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160)}`; }
           } }, 'Test the cloud link'), out);
         })()),
       h('section', null, h('h2', null, 'Thresholds'),
