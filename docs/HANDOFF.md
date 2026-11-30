@@ -185,3 +185,9 @@ Statistics page checks them.
 Everything else the Statistics page shows (breath label delay, session length, lung model response, students'
 results, Task 1/Task 2 details, reading, Prep) is reported as other measurements, not design requirements.
 The Apps Script gained a `Usability` tab: paste the new `Code.gs` and deploy a new version.
+
+## 11. Student data round without the breathing trials (build 1.9.7)
+
+- Settings > Hardware > "Run the breathing trials" (`breathingTask`, default on). Off: Task 2 = graph questions on the sample (backup) graph + reading; no Pico needed; station check skips the Pico; session `mode.breathing = false`; Task 2 score is out of the graph questions and reading only (max 11 raw); such sessions count as real data when the camera AI is live (`S.breathingRan`, `S.isSimulated`).
+- New Sessions columns: `breathing_task`, `parta_first_try`, `parta_points`, `build_correct`.
+- Collection protocol: `docs/data-collection.md`. Figures from the exported CSVs: `poster/student_figs.py <csv folder>` (prep groups, hardest organs, grade x prior study, SUS on the Bangor scale, question items, station vs recorder confusion matrix).

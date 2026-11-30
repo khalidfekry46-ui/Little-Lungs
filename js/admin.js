@@ -42,7 +42,7 @@ S.admin = (() => {
   function frame(title, content, active) {
     const nav = [['overview', 'Overview', overview], ['review', 'Review', reviewList], ['stats', 'Statistics', stats], ['photos', 'Board photos', photos], ['boardcheck', 'Board check', boardCheckPage], ['collect', 'Collect photos', collectPage], ['settings', 'Settings', settings]];
     const st = S.settings.get();
-    const modes = [st.picoMode === 'sim' ? 'Pico: simulator' : st.picoMode === 'ble' ? 'Pico: Bluetooth' : 'Pico: live', st.visionMode === 'sim' ? 'Camera AI: simulator' : 'Camera AI: live'];
+    const modes = [st.breathingTask === false ? 'Breathing trials: off' : st.picoMode === 'sim' ? 'Pico: simulator' : st.picoMode === 'ble' ? 'Pico: Bluetooth' : 'Pico: live', st.visionMode === 'sim' ? 'Camera AI: simulator' : 'Camera AI: live'];
     return mainFrame('manage', h('div', null,
       h('div', { class: 'subbar' },
         h('nav', { class: 'opnav sub', 'aria-label': 'Management' }, nav.map(([k, label, fn]) => h('button', { type: 'button', class: k === active ? 'on' : '', 'aria-current': k === active ? 'page' : null, onclick: () => fn() }, label))),
@@ -247,6 +247,9 @@ S.admin = (() => {
 
     /* Pico */
     const pst = S.settings.get();
+    if (pst.breathingTask === false) {
+      add('pico', 'Pico W and heart sensor', 'pass', 'Not needed: the breathing trials are switched off in Settings');
+    } else {
     if (pst.picoMode === 'ble' && !S.PicoBLE.chosen()) {
       /* The browser only shows its Bluetooth list after a tap, so ask first */
       const go = await S.ui.confirmBox('Connect to the Pico W', 'Switch the station battery on, tap Connect, then choose LittleLungs in the list.', 'Connect', 'Skip');
@@ -259,6 +262,7 @@ S.admin = (() => {
     add('pico', 'Pico W connection', pong ? (pong.rtt > 400 ? 'warn' : 'pass') : 'fail', pong ? `Firmware ${pong.fw}, ${Math.round(pong.rtt)} ms reply${pst.picoMode === 'ble' ? ' over Bluetooth' : ''}` : where);
     const ps = S.pico.status();
     add('hr', 'Heart sensor', !pong ? 'fail' : !ps.hrSensor ? 'fail' : ps.finger ? 'fail' : 'pass', !pong ? 'Pico not connected' : ps.finger ? 'Finger detected while idle. Remove the clip or check the sensor.' : 'Responds, no finger detected');
+    }
 
     /* Cloud */
     const st = S.settings.get();
@@ -621,6 +625,7 @@ S.admin = (() => {
         field('deviceLabel', 'Device name', text('deviceLabel'), 'Shown in the data, e.g. MatePad or Phone A.'),
         field('deviceCode', 'Short code', text('deviceCode', { maxlength: 4 }), '2 to 4 letters. Student codes start with it, e.g. MP-014.')),
       h('section', null, h('h2', null, 'Hardware'),
+        field('breathingTask', 'Run the breathing trials (belts and heart sensor)', check('breathingTask'), 'Untick while the belts or heart sensor are not ready. Task 2 is then the graph questions (sample graph) and the reading, and the Pico is not needed. Sessions stay valid for the statistics.'),
         field('picoMode', 'Pico W', select('picoMode', [['sim', 'Simulator'], ['ble', 'Live Pico W (Bluetooth)'], ['live', 'Live Pico W (WebSocket, bench only)']])),
         field('picoUrl', 'Pico W address', text('picoUrl'), 'Only for the WebSocket bench mode, e.g. ws://192.168.1.50:8080. The station uses Bluetooth. See docs/pico-protocol.md.'),
         field('visionMode', 'Camera AI', select('visionMode', [['sim', 'Simulator'], ['live', 'Live camera and model']]), 'Live needs the trained model. Until then the station check stays red in live mode.'),

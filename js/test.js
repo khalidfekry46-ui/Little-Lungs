@@ -246,7 +246,16 @@ S.test = (() => {
     await save();
   }
 
+  const breathingOn = () => S.breathingRan(session);
+  const NB = S.NO_BREATHING_TEXT;
+
   async function pOverview() {
+    if (!breathingOn()) {
+      page = S.ui.studentPage({ code: 'P05', lead: NB.overview, text: NB.overview_body, center: true });
+      S.audio.say(NB.overview + ' ' + NB.overview_body);
+      await tapNext('Start', { auto: true });
+      return;
+    }
     page = S.ui.studentPage({ code: 'P05', lead: P.P05.lead, text: P.P05.body, clip: 'p05_overview_v3', center: true });
     playMain('p05_overview_v3');
     await tapNext('Start', { auto: true });
@@ -495,7 +504,21 @@ S.test = (() => {
     if (name) ph.push({ name, start: t, end: null, n: n || null });
   }
 
+  /* Breathing trials switched off in Settings: Task 2 is the graph questions on the sample graph, then reading */
+  async function task2Questions() {
+    page = S.ui.studentPage({ code: 'P11', progress: 'Task 2 of 2', title: NB.t2_title, text: NB.t2_body, visual: task2Visual(S.art.heartbeat()) });
+    S.audio.say(NB.t2_title + ' ' + NB.t2_body);
+    log('breathing_task_off');
+    await tapNext('Next', { auto: true });
+    await graphQuestions();
+    await readingSection();
+    page = S.ui.studentPage({ code: 'P20', progress: 'Task 2 of 2', text: NB.done, visual: task2Visual() });
+    S.audio.say(NB.done);
+    await tapNext('Next', { auto: true });
+  }
+
   async function task2() {
+    if (!breathingOn()) return task2Questions();
     page = S.ui.studentPage({ code: 'P11', progress: 'Task 2 of 2', title: P.P11.title, text: P.P11.body, clip: 'p11_t2_directions', visual: task2Visual(S.art.heartbeat()) });
     playMain('p11_t2_directions');
     await tapNext('Next', { auto: true });
@@ -711,12 +734,18 @@ S.test = (() => {
 
   async function graphQuestions() {
     const g = S.graph.choose(session);
+    if (!breathingOn()) g.reason = 'Breathing trials off';
     session.t2.graph = { source: g.source, reason: g.reason };
     const ans = S.graph.answers(g.st);
     session.t2.graph.answers = ans;
-    const clip = g.source === 'own' ? 'p16_graph_own' : 'p16_graph_backup';
-    page = S.ui.studentPage({ code: 'P16', progress: 'Task 2 of 2, graph questions', text: S.TEXT[clip], clip, visual: S.graph.panels(g), layout: 'wide' });
-    playMain(clip);
+    if (breathingOn()) {
+      const clip = g.source === 'own' ? 'p16_graph_own' : 'p16_graph_backup';
+      page = S.ui.studentPage({ code: 'P16', progress: 'Task 2 of 2, graph questions', text: S.TEXT[clip], clip, visual: S.graph.panels(g), layout: 'wide' });
+      playMain(clip);
+    } else {
+      page = S.ui.studentPage({ code: 'P16', progress: 'Task 2 of 2, graph questions', text: NB.graph, visual: S.graph.panels(g), layout: 'wide' });
+      S.audio.say(NB.graph);
+    }
     await tapNext('Next', { auto: true });
     for (let i = 0; i < S.GRAPH_QUESTIONS.length; i++) {
       const q = S.GRAPH_QUESTIONS[i];
@@ -856,7 +885,7 @@ S.report = {
         h('dt', null, 'Anatomy'), h('dd', null, `${sc.anatomy} out of 5`),
         h('dt', null, 'Highest level reached'), h('dd', null, `Level ${session.t1.highest_level}`),
         h('dt', null, 'Breathing'), h('dd', null, `${sc.breathing} out of 5`),
-        h('dt', null, 'Breathing control'), h('dd', null, `${trialsOk} of 2 trials correct`),
+        h('dt', null, 'Breathing control'), h('dd', null, S.breathingRan(session) ? `${trialsOk} of 2 trials correct` : 'Not taken'),
         h('dt', null, 'Physiology understanding'), h('dd', null, `${graphOk} of 3 graph questions correct`),
         h('dt', null, 'Reading'), h('dd', null, rd.passages.length ? `${readOk} of ${rd.passages.length * 5} correct (${levels})` : 'Not taken')));
   }

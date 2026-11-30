@@ -13,11 +13,13 @@ S.score = function (session) {
   const rd = t2.reading && t2.reading.passages ? t2.reading.passages.reduce((t, x) => t + x.points, 0) : 0;
   const readPts = S.READING_WEIGHT * rd / S.READING_MAX;
   const bRaw = +(trialPts + ansPts + readPts).toFixed(2);
+  /* Breathing trials switched off: Task 2 is scored out of the graph questions and reading only */
+  const bMax = S.breathingRan(session) ? S.BREATHING_MAX : S.BREATHING_MAX - 4;
   const anatomy = S.util.roundHalf(5 * aRaw / S.ANATOMY_MAX);
-  const breathing = S.util.roundHalf(5 * bRaw / S.BREATHING_MAX);
+  const breathing = S.util.roundHalf(5 * bRaw / bMax);
   const total = anatomy + breathing;
   const lab = S.LABELS.find(l => total >= l[0]);
-  return { anatomy_raw: aRaw, anatomy_max: S.ANATOMY_MAX, anatomy, reading_raw: rd, reading_points: +readPts.toFixed(2), breathing_raw: bRaw, breathing_max: S.BREATHING_MAX, breathing, total, label: lab[1], label_clip: lab[2] };
+  return { anatomy_raw: aRaw, anatomy_max: S.ANATOMY_MAX, anatomy, reading_raw: rd, reading_points: +readPts.toFixed(2), breathing_raw: bRaw, breathing_max: bMax, breathing, total, label: lab[1], label_clip: lab[2] };
 };
 
 S.newSession = function () {
@@ -29,7 +31,7 @@ S.newSession = function () {
     id: `${st.deviceCode}-${S.util.stamp()}-${S.util.rand4()}`,
     app_version: S.APP_VERSION,
     device: { code: st.deviceCode, label: st.deviceLabel, ua: navigator.userAgent, screen: `${screen.width}x${screen.height}` },
-    mode: { pico: st.picoMode, vision: st.visionMode },
+    mode: { pico: st.picoMode, vision: st.visionMode, breathing: st.breathingTask !== false },
     demo: false,
     started_at: new Date().toISOString(),
     ended_at: null,
@@ -48,7 +50,9 @@ S.newSession = function () {
   };
 };
 
-S.isSimulated = s => !!(s.demo || (s.mode && (s.mode.pico === 'sim' || s.mode.vision === 'sim')));
+/* The Pico counts only when the breathing trials ran: with them switched off, a session with a live camera is real data */
+S.breathingRan = s => !(s.mode && s.mode.breathing === false);
+S.isSimulated = s => !!(s.demo || (s.mode && ((s.mode.pico === 'sim' && S.breathingRan(s)) || s.mode.vision === 'sim')));
 
 /* Flat rows, one table per kind. Names stay in Roster only. */
 S.flatten = function (s) {
@@ -62,12 +66,15 @@ S.flatten = function (s) {
   const servo = (s.t2.servo || []).filter(Number.isFinite);
   const sessions = [{
     ...base, student_code: s.student.code, grade: s.student.grade, age: s.student.age, prior_study: s.student.prior,
-    device_label: dev.label, pico_mode: s.mode.pico, vision_mode: s.mode.vision, demo: !!s.demo, simulated,
+    device_label: dev.label, pico_mode: s.mode.pico, vision_mode: s.mode.vision, breathing_task: S.breathingRan(s), demo: !!s.demo, simulated,
     started_at: s.started_at, ended_at: s.ended_at, duration_s: s.duration_s,
     station_status: s.station && s.station.status, end_status: s.end && s.end.status, end_note: s.end && s.end.note,
     valid: s.review.valid !== false, exclude_reason: s.review.exclude_reason || '',
     anatomy_raw: sc.anatomy_raw, anatomy_score: sc.anatomy, breathing_raw: sc.breathing_raw, breathing_score: sc.breathing,
     total: sc.total, label: sc.label, highest_level: s.t1.highest_level, qualified_build: !!s.t1.qualified,
+    parta_first_try: (s.t1.items || []).filter(i => i.result === 'first').length,
+    parta_points: (s.t1.items || []).reduce((t, i) => t + (i.points || 0), 0),
+    build_correct: s.t1.build && s.t1.build.pieces ? s.t1.build.pieces.filter(p => p.ai_verdict === 'correct').length : null,
     graph_source: s.t2.graph && s.t2.graph.source, graph_reason: s.t2.graph && s.t2.graph.reason,
     hr_rest_bpm: s.t2.calib && s.t2.calib.hr_mean != null ? +s.t2.calib.hr_mean.toFixed(1) : null,
     hr_ref_bpm: s.review.hr_ref_bpm,
