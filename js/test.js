@@ -93,9 +93,10 @@ S.test = (() => {
       await pForm();
       await pConsent();
       await pWaitOperator();
-      await pOverview();
+      const t2 = S.task2Ran(session);
+      if (t2) await pOverview(); /* Task 1 only: its own directions page (P06) is the overview */
       await task1();
-      await task2();
+      if (t2) await task2();
       await pUsability();
       await pResults();
       const end = await pThanks();
@@ -289,8 +290,10 @@ S.test = (() => {
   }
 
   /* ---------- Task 1 ---------- */
+  const t1Label = () => S.task2Ran(session) ? 'Task 1 of 2' : 'Task 1';
+
   async function task1() {
-    page = S.ui.studentPage({ code: 'P06', progress: 'Task 1 of 2', title: P.P06.title, text: P.P06.body, clip: 'p06_t1_directions', visual: S.art.organsScan() });
+    page = S.ui.studentPage({ code: 'P06', progress: t1Label(), title: P.P06.title, text: P.P06.body, clip: 'p06_t1_directions', visual: S.art.organsScan() });
     playMain('p06_t1_directions');
     await tapNext('Start', { auto: true });
     let level = 2, streak = 0, firstCorrect = 0, highest = 2;
@@ -310,7 +313,14 @@ S.test = (() => {
     session.t1.highest_level = highest;
     session.t1.qualified = firstCorrect >= 4;
     if (session.t1.qualified) await fullBuild();
-    page = S.ui.studentPage({ code: 'P10', progress: 'Task 1 of 2', lead: P.P10.lead, text: P.P10.body, clip: 'p10_t1_complete', center: true, verity: 'big' });
+    if (!S.task2Ran(session)) {
+      page = S.ui.studentPage({ code: 'P10', progress: 'Task 1', lead: P.P10.lead, text: 'Tap Next to continue.', clip: 'p10_t1_only', center: true, verity: 'big' });
+      playMain('p10_t1_only');
+      if (S.vision.kind === 'sim') S.vision.manual('clear');
+      await tapNext('Next', { auto: true });
+      return;
+    }
+    page = S.ui.studentPage({ code: 'P10', progress: t1Label(), lead: P.P10.lead, text: P.P10.body, clip: 'p10_t1_complete', center: true, verity: 'big' });
     playMain('p10_t1_complete');
     if (S.vision.kind === 'sim') S.vision.manual('clear');
     await operatorGate('Operator: start Task 2', 'Start Task 2');
@@ -899,7 +909,7 @@ S.test = (() => {
       visual: own && own.source === 'own' ? h('div', null, h('h2', { class: 'sub' }, 'Your heart rate and breathing'), S.graph.panels(own)) : null });
     page.controls.appendChild(S.report.summary(session));
     await playMain('p21_results_intro');
-    await S.audio.sayScore(sc.total, sc.label_clip);
+    if (sc.total != null) await S.audio.sayScore(sc.total, sc.label_clip); /* Task 1 only: the summary shows the anatomy score */
     await save();
     await tapNext('Finish', { auto: true });
   }
@@ -940,11 +950,11 @@ S.report = {
     const readOk = rd.passages.reduce((t, x) => t + x.answers.filter(a => a.correct).length, 0);
     const levels = rd.passages.map(x => S.reading.LEVEL_NAME[x.level]).join(', then ');
     return h('div', { class: 'results' },
-      h('div', { class: 'total' }, h('span', { class: 'big' }, sc.total == null ? '\u2013' : String(sc.total)), h('span', { class: 'of' }, 'out of 10'), h('span', { class: 'label' }, sc.label)),
+      h('div', { class: 'total' }, h('span', { class: 'big' }, sc.total != null ? String(sc.total) : !S.task2Ran(session) && sc.anatomy != null ? String(sc.anatomy) : '\u2013'), h('span', { class: 'of' }, sc.total == null && !S.task2Ran(session) ? 'out of 5 (anatomy)' : 'out of 10'), h('span', { class: 'label' }, sc.total == null ? '' : sc.label)),
       h('dl', { class: 'breakdown' },
         h('dt', null, 'Anatomy'), h('dd', null, sc.anatomy == null ? 'Not scored (technical problem)' : `${sc.anatomy} out of 5`),
         h('dt', null, 'Highest level reached'), h('dd', null, `Level ${session.t1.highest_level}`),
-        h('dt', null, 'Breathing'), h('dd', null, sc.breathing == null ? 'Not scored (technical problem)' : `${sc.breathing} out of 5`),
+        h('dt', null, 'Breathing'), h('dd', null, !S.task2Ran(session) ? 'Not taken' : sc.breathing == null ? 'Not scored (technical problem)' : `${sc.breathing} out of 5`),
         h('dt', null, 'Breathing control'), h('dd', null, S.breathingRan(session) ? `${trialsOk} of 2 trials correct` : 'Not taken'),
         h('dt', null, 'Physiology understanding'), h('dd', null, `${graphOk} of 3 graph questions correct`),
         h('dt', null, 'Reading'), h('dd', null, rd.passages.length ? `${readOk} of ${rd.passages.length * 5} correct (${levels})` : 'Not taken')));

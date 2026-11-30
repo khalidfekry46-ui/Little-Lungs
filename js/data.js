@@ -25,7 +25,7 @@ S.score = function (session) {
   /* Breathing trials switched off: Task 2 is scored out of the graph questions and reading only */
   const bMax = (S.breathingRan(session) ? S.BREATHING_MAX : S.BREATHING_MAX - 4) - graphAns.filter(a => !ok(a)).length - (readMax > 0 ? 0 : S.READING_WEIGHT);
   const anatomy = aMax > 0 ? S.util.roundHalf(5 * aRaw / aMax) : null;
-  const breathing = bMax > 0 ? S.util.roundHalf(5 * bRaw / bMax) : null;
+  const breathing = bMax > 0 && S.task2Ran(session) ? S.util.roundHalf(5 * bRaw / bMax) : null;
   const total = anatomy == null || breathing == null ? null : anatomy + breathing;
   const lab = total == null ? [0, 'Not scored', null] : S.LABELS.find(l => total >= l[0]);
   return { anatomy_raw: aRaw, anatomy_max: aMax, anatomy, reading_raw: rd, reading_points: +readPts.toFixed(2), breathing_raw: bRaw, breathing_max: bMax, breathing, total, label: lab[1], label_clip: lab[2] };
@@ -40,7 +40,7 @@ S.newSession = function () {
     id: `${st.deviceCode}-${S.util.stamp()}-${S.util.rand4()}`,
     app_version: S.APP_VERSION,
     device: { code: st.deviceCode, label: st.deviceLabel, ua: navigator.userAgent, screen: `${screen.width}x${screen.height}` },
-    mode: { pico: st.picoMode, vision: st.visionMode, breathing: st.breathingTask !== false },
+    mode: { pico: st.picoMode, vision: st.visionMode, breathing: st.breathingTask !== false, task2: st.testParts !== 'task1' },
     demo: false,
     started_at: new Date().toISOString(),
     ended_at: null,
@@ -60,7 +60,8 @@ S.newSession = function () {
 };
 
 /* The Pico counts only when the breathing trials ran: with them switched off, a session with a live camera is real data */
-S.breathingRan = s => !(s.mode && s.mode.breathing === false);
+S.task2Ran = s => !(s.mode && s.mode.task2 === false);
+S.breathingRan = s => !(s.mode && (s.mode.breathing === false || s.mode.task2 === false));
 /* Task 1 is not taken on a student's phone (questions only), so the camera setting does not matter there */
 S.anatomyRan = s => !(s.mode && s.mode.anatomy === false);
 S.isSimulated = s => !!(s.demo || (s.mode && ((s.mode.pico === 'sim' && S.breathingRan(s)) || (s.mode.vision === 'sim' && S.anatomyRan(s)))));
@@ -77,7 +78,7 @@ S.flatten = function (s) {
   const servo = (s.t2.servo || []).filter(Number.isFinite);
   const sessions = [{
     ...base, student_code: s.student.code, grade: s.student.grade, age: s.student.age, prior_study: s.student.prior,
-    device_label: dev.label, pico_mode: s.mode.pico, vision_mode: s.mode.vision, breathing_task: S.breathingRan(s), anatomy_task: S.anatomyRan(s), student_phone: !!s.mode.phone, demo: !!s.demo, simulated,
+    device_label: dev.label, pico_mode: s.mode.pico, vision_mode: s.mode.vision, breathing_task: S.breathingRan(s), anatomy_task: S.anatomyRan(s), task2_taken: S.task2Ran(s), student_phone: !!s.mode.phone, demo: !!s.demo, simulated,
     started_at: s.started_at, ended_at: s.ended_at, duration_s: s.duration_s,
     station_status: s.station && s.station.status, end_status: s.end && s.end.status, end_note: s.end && s.end.note,
     valid: s.review.valid !== false, exclude_reason: s.review.exclude_reason || '',

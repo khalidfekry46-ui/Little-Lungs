@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Little Lungs questions</title>
-  <!-- Every file (styles, scripts, Verity's clips) is the main app's: paths start one folder up -->
+  <!-- Paths start one folder up. Scripts and styles are a frozen copy (quiz/frozen/) so later changes to the station app cannot change this running quiz; Verity's clips are shared -->
   <base href="../">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;700;800&display=swap">
-  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="quiz/frozen/app.css">
   <style>
     .qhome { max-width: 34rem; margin: 0 auto; padding: 24px 16px 40px; text-align: center; }
     .qhome h1 { margin: .4rem 0 .3rem; }
@@ -30,18 +30,18 @@
     window.LL_STORE = 'little-lungs-phone';
     window.LL_SETTINGS = 'little-lungs-phone-settings';
   </script>
-  <script src="js/config.js"></script>
-  <script src="js/util.js"></script>
-  <script src="js/audio.js"></script>
-  <script src="js/data.js"></script>
-  <script src="js/accounts.js"></script>
-  <script src="js/art.js"></script>
-  <script src="js/ui.js"></script>
-  <script src="js/graphs.js"></script>
-  <script src="js/passages.js"></script>
-  <script src="js/reading.js"></script>
-  <script src="js/sync.js"></script>
-  <script src="js/test.js"></script>
+  <script src="quiz/frozen/config.js"></script>
+  <script src="quiz/frozen/util.js"></script>
+  <script src="quiz/frozen/audio.js"></script>
+  <script src="quiz/frozen/data.js"></script>
+  <script src="quiz/frozen/accounts.js"></script>
+  <script src="quiz/frozen/art.js"></script>
+  <script src="quiz/frozen/ui.js"></script>
+  <script src="quiz/frozen/graphs.js"></script>
+  <script src="quiz/frozen/passages.js"></script>
+  <script src="quiz/frozen/reading.js"></script>
+  <script src="quiz/frozen/sync.js"></script>
+  <script src="quiz/frozen/test.js"></script>
   <script>
   /* Little Lungs on a student's own phone: the graph questions, the two reading passages and the usability
      questionnaire, exactly as on the tablet. Answers are saved on the phone first and sent to the project's

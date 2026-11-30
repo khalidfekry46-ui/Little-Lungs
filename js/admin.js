@@ -42,7 +42,7 @@ S.admin = (() => {
   function frame(title, content, active) {
     const nav = [['overview', 'Overview', overview], ['review', 'Review', reviewList], ['stats', 'Statistics', stats], ['photos', 'Board photos', photos], ['boardcheck', 'Board check', boardCheckPage], ['collect', 'Collect photos', collectPage], ['settings', 'Settings', settings]];
     const st = S.settings.get();
-    const modes = [st.breathingTask === false ? 'Breathing trials: off' : st.picoMode === 'sim' ? 'Pico: simulator' : st.picoMode === 'ble' ? 'Pico: Bluetooth' : 'Pico: live', st.visionMode === 'sim' ? 'Camera AI: simulator' : 'Camera AI: live'];
+    const modes = [st.testParts === 'task1' ? 'Task 1 only' : st.breathingTask === false ? 'Breathing trials: off' : st.picoMode === 'sim' ? 'Pico: simulator' : st.picoMode === 'ble' ? 'Pico: Bluetooth' : 'Pico: live', st.visionMode === 'sim' ? 'Camera AI: simulator' : 'Camera AI: live'];
     return mainFrame('manage', h('div', null,
       h('div', { class: 'subbar' },
         h('nav', { class: 'opnav sub', 'aria-label': 'Management' }, nav.map(([k, label, fn]) => h('button', { type: 'button', class: k === active ? 'on' : '', 'aria-current': k === active ? 'page' : null, onclick: () => fn() }, label))),
@@ -293,8 +293,8 @@ S.admin = (() => {
 
     /* Pico */
     const pst = S.settings.get();
-    if (pst.breathingTask === false) {
-      add('pico', 'Pico W and heart sensor', 'pass', 'Not needed: the breathing trials are switched off in Settings');
+    if (pst.breathingTask === false || pst.testParts === 'task1') {
+      add('pico', 'Pico W and heart sensor', 'pass', pst.testParts === 'task1' ? 'Not needed: Task 1 only (Settings > Test parts)' : 'Not needed: the breathing trials are switched off in Settings');
     } else {
     if (pst.picoMode === 'ble' && !S.PicoBLE.chosen()) {
       /* The browser only shows its Bluetooth list after a tap, so ask first */
@@ -715,6 +715,7 @@ S.admin = (() => {
         field('deviceLabel', 'Device name', text('deviceLabel'), 'Shown in the data, e.g. MatePad or Phone A.'),
         field('deviceCode', 'Short code', text('deviceCode', { maxlength: 4 }), '2 to 4 letters. Student codes start with it, e.g. MP-014.')),
       h('section', null, h('h2', null, 'Hardware'),
+        field('testParts', 'Test parts', select('testParts', [['both', 'Task 1 and Task 2'], ['task1', 'Task 1 only (anatomy assembly)']]), 'Task 1 only: the student does the anatomy assembly and the usability questionnaire. Use it while the questions are taken on phones.'),
         field('breathingTask', 'Run the breathing trials (belts and heart sensor)', check('breathingTask'), 'Untick while the belts or heart sensor are not ready. Task 2 is then the graph questions (sample graph) and the reading, and the Pico is not needed. Sessions stay valid for the statistics.'),
         field('picoMode', 'Pico W', select('picoMode', [['sim', 'Simulator'], ['ble', 'Live Pico W (Bluetooth)'], ['live', 'Live Pico W (WebSocket, bench only)']])),
         field('picoUrl', 'Pico W address', text('picoUrl'), 'Only for the WebSocket bench mode, e.g. ws://192.168.1.50:8080. The station uses Bluetooth. See docs/pico-protocol.md.'),
