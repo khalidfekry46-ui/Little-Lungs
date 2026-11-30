@@ -1,0 +1,137 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Little Lungs recording sheets</title>
+<style>
+@page { size: A4; margin: 12mm; }
+* { box-sizing: border-box; }
+body { font-family: "Liberation Sans", Arial, sans-serif; font-size: 10pt; color: #000; margin: 0; }
+.page { page-break-after: always; }
+.page:last-child { page-break-after: auto; }
+h1 { font-size: 16pt; margin: 0 0 2mm; }
+h2 { font-size: 11.5pt; margin: 4mm 0 1.5mm; border-bottom: 1.2pt solid #000; padding-bottom: .5mm; }
+.sub { font-size: 9pt; color: #333; margin: 0 0 2mm; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border: .7pt solid #000; padding: 1.3mm 1.5mm; vertical-align: top; text-align: left; }
+th { background: #e6e6e6; font-size: 8.5pt; }
+td { height: 8mm; }
+.box { display: inline-block; width: 3.2mm; height: 3.2mm; border: .8pt solid #000; margin: 0 1mm -0.5mm 0; }
+.opt { white-space: nowrap; margin-right: 2.5mm; font-size: 8.8pt; }
+.line { display: inline-block; border-bottom: .7pt solid #000; min-width: 32mm; height: 4.5mm; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5mm 6mm; }
+.fields div { margin: 1.2mm 0; }
+.small { font-size: 8.5pt; }
+ol, ul { margin: 1mm 0 1mm 5mm; padding: 0; } li { margin: .8mm 0; }
+.tall td { height: 11mm; }
+.note { border: .8pt solid #000; padding: 2mm; font-size: 8.8pt; margin-top: 2mm; }
+.foot { font-size: 7.5pt; color: #444; margin-top: 2mm; }
+.rec { font-size: 8.8pt; }
+.rec h2 { margin: 2.6mm 0 1.2mm; font-size: 10.5pt; }
+.rec td { height: auto; padding: 1mm 1.3mm; }
+.rec .tall td { height: 9mm; }
+.rec .fields div { margin: .8mm 0; }
+.rec .opt { font-size: 8.4pt; margin-right: 1.8mm; }
+.rec .foot { margin-top: .8mm; }
+</style></head><body>
+
+<!-- ============ PAGE 1: day checklist and how to fill ============ -->
+<section class="page">
+<h1>Little Lungs: testing day</h1>
+<p class="sub">G12 STEM capstone 29336. Print page 1 and page 2 once per day; print page 3 once for every student.</p>
+
+<div class="fields grid2">
+  <div>Date: <span class="line"></span></div><div>Place: <span class="line"></span></div>
+  <div>Operator: <span class="line"></span></div><div>Recorder: <span class="line"></span></div>
+</div>
+
+<h2>Before the first student</h2>
+<table>
+<tr><th style="width:8mm"></th><th>Check</th><th style="width:30mm">Done</th></tr>
+<tr><td>1</td><td>Lock screen shows build <b>1.9.10</b> or newer (Settings &gt; Get the latest version)</td><td><span class="box"></span></td></tr>
+<tr><td>2</td><td>Settings: "Run the breathing trials" <b>unticked</b>; Camera AI <b>Live</b></td><td><span class="box"></span></td></tr>
+<tr><td>3</td><td>Settings: <b>Test the cloud link</b> says Connected</td><td><span class="box"></span></td></tr>
+<tr><td>4</td><td>Tablet fixed in its holder; all 4 corner markers visible; good, even light</td><td><span class="box"></span></td></tr>
+<tr><td>5</td><td>Tablet battery above 50%, volume up, Do Not Disturb on</td><td><span class="box"></span></td></tr>
+<tr><td>6</td><td>All 5 pieces in the tray; board empty</td><td><span class="box"></span></td></tr>
+<tr><td>7</td><td>Station check is <b>green or yellow</b> (never "Start anyway (practice)" for a real student)</td><td><span class="box"></span></td></tr>
+</table>
+
+<h2>Roles</h2>
+<ul>
+<li><b>Operator</b>: runs the station check, enters the operator PIN when asked, and does not help the student. If something breaks: press and hold, then <b>Flag a problem</b> with a note.</li>
+<li><b>Recorder</b>: stands where the board is visible, fills in page 3 for the student, and judges each placement <b>by looking at the board, not at the screen</b>.</li>
+</ul>
+
+<h2>How to fill in page 3 (recorder)</h2>
+<ol>
+<li>Write the <b>student code</b> shown on the operator checklist (e.g. MP-014). It links the paper to the data.</li>
+<li>For each piece, write which organ the station <b>asked for</b>, then tick what the student <b>really</b> did:
+  <b>R</b> = right piece, right zone, right way up; <b>W</b> = wrong. If wrong, tick why.</li>
+<li>Then tick what the <b>station said</b>: correct, wrong, or "asked the operator".</li>
+<li>Do the same after the hint, if there was one, and for the full build (if the student reached it).</li>
+<li>Anything unusual (tablet moved, marker covered for long, app froze, someone interrupted): write the <b>time</b> and <b>what happened</b> in "Problems".</li>
+</ol>
+
+<h2>After each student</h2>
+<ol>
+<li>Management &gt; <b>Review</b> &gt; open the session: enter the recorder's verdict for every placement from page 3.</li>
+<li>If page 3 lists a <b>technical problem</b>, tick "Technical problem" on that part and copy the reason. A wrong verdict by the camera is <b>not</b> a technical problem: only enter the recorder's verdict.</li>
+<li>Tick "Entered in Review" at the bottom of page 3, and the row on page 2.</li>
+</ol>
+<div class="note"><b>If the app crashes or the tablet switches off:</b> unlock it, and Home shows "Unfinished session". Choose <b>Keep the finished parts</b>. If the student still has time, start a new full session for them and write both codes on page 3.</div>
+</section>
+
+<!-- ============ PAGE 2: student log ============ -->
+<section class="page">
+<h1>Student log</h1>
+<p class="sub">One row per student. Prep group: decided before testing by a fixed rule (e.g. odd student ID = Prep), not by who volunteers.</p>
+<div class="fields grid2"><div>Date: <span class="line"></span></div><div>Page <span class="line" style="min-width:10mm"></span> of <span class="line" style="min-width:10mm"></span></div></div>
+<table class="tall">
+<tr><th style="width:7mm">#</th><th style="width:20mm">Student code</th><th>Name</th><th style="width:11mm">Grade</th><th style="width:16mm">Studied before</th><th style="width:18mm">Prep group</th><th style="width:14mm">Start</th><th style="width:24mm">Ended</th><th style="width:13mm">In Review</th><th style="width:30mm">Notes</th></tr>
+<tr><td>1</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>2</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>3</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>4</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>5</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>6</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>7</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>8</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>9</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>10</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>11</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>12</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>13</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>14</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>15</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>16</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>17</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>18</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>19</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>20</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<p class="foot">Ended: C = completed normally, E = ended early, P = had a problem. Studied before: Y / N, as the student answered on the form.</p>
+</section>
+
+<!-- ============ PAGE 3: per-student recorder sheet ============ -->
+<section class="page rec">
+<h1>Recorder sheet</h1>
+<div class="fields grid2">
+  <div>Student code: <b>MP-</b><span class="line" style="min-width:20mm"></span></div><div>Name: <span class="line" style="min-width:55mm"></span></div>
+  <div>Grade: <span class="opt"><span class="box"></span>G8</span><span class="opt"><span class="box"></span>G9</span><span class="opt"><span class="box"></span>G10</span><span class="opt"><span class="box"></span>G11</span><span class="opt"><span class="box"></span>G12</span></div>
+  <div>Date: <span class="line" style="min-width:22mm"></span> &nbsp; Start time: <span class="line" style="min-width:18mm"></span></div>
+  <div>Recorder: <span class="line" style="min-width:45mm"></span></div><div>Prep group: <span class="opt"><span class="box"></span>Prep</span><span class="opt"><span class="box"></span>No Prep</span></div>
+</div>
+
+<h2>Task 1, Part A: one piece at a time</h2>
+<table>
+<tr><th style="width:9mm">Piece</th><th style="width:38mm">Organ the station asked for</th><th style="width:10mm">Try</th><th>What the student really did</th><th style="width:50mm">Station said</th></tr>
+<tr><td rowspan="2"><b>1</b></td><td rowspan="2"><span class="opt"><span class="box"></span>Heart</span><span class="opt"><span class="box"></span>Windpipe</span><span class="opt"><span class="box"></span>Diaphragm</span><br><span class="opt"><span class="box"></span>Right lung</span><span class="opt"><span class="box"></span>Left lung</span></td><td>1st</td><td><span class="opt"><b>R</b> <span class="box"></span></span><span class="opt"><b>W</b> <span class="box"></span></span> &nbsp;because: <span class="opt">Z<span class="box" style="margin-left:.6mm"></span></span><span class="opt">F<span class="box" style="margin-left:.6mm"></span></span><span class="opt">U<span class="box" style="margin-left:.6mm"></span></span><span class="opt">P<span class="box" style="margin-left:.6mm"></span></span><span class="opt">O<span class="box" style="margin-left:.6mm"></span></span><span class="opt"> | <span class="box"></span>none</span></td><td><span class="opt"><span class="box"></span>Correct</span><span class="opt"><span class="box"></span>Wrong</span><span class="opt"><span class="box"></span>Asked</span></td></tr><tr><td>Hint</td><td><span class="opt"><b>R</b> <span class="box"></span></span><span class="opt"><b>W</b> <span class="box"></span></span> &nbsp;because: <span class="opt">Z<span class="box" style="margin-left:.6mm"></span></span><span class="opt">F<span class="box" style="margin-left:.6mm"></span></span><span class="opt">U<span class="box" style="margin-left:.6mm"></span></span><span class="opt">P<span class="box" style="margin-left:.6mm"></span></span><span class="opt">O<span class="box" style="margin-left:.6mm"></span></span><span class="opt"> | <span class="box"></span>none</span></td><td><span class="opt"><span class="box"></span>Correct</span><span class="opt"><span class="box"></span>Wrong</span><span class="opt"><span class="box"></span>Asked</span></td></tr><tr><td rowspan="2"><b>2</b></td><td rowspan="2"><span class="opt"><span class="box"></span>Heart</span><span class="opt"><span class="box"></span>Windpipe</span><span class="opt"><span class="box"></span>Diaphragm</span><br><span class="opt"><span class="box"></span>Right lung</span><span class="opt"><span class="box"></span>Left lung</span></td><td>1st</td><td><span class="opt"><b>R</b> <span class="box"></span></span><span class="opt"><b>W</b> <span class="box"></span></span> &nbsp;because: <span class="opt">Z<span class="box" style="margin-left:.6mm"></span></span><span class="opt">F<span class="box" style="margin-left:.6mm"></span></span><span class="opt">U<span class="box" style="margin-left:.6mm"></span></span><span class="opt">P<span class="box" style="margin-left:.6mm"></span></span><span class="opt">O<span class="box" style="margin-left:.6mm"></span></span><span class="opt"> | <span class="box"></span>none</span></td><td><span class="opt"><span class="box"></span>Correct</span><span class="opt"><span class="box"></span>Wrong</span><span class="opt"><span class="box"></span>Asked</span></td></tr><tr><td>Hint</td><td><span class="opt"><b>R</b> <span class="box"></span></span><span class="opt"><b>W</b> <span class="box"></span></span> &nbsp;because: <span class="opt">Z<span class="box" style="margin-left:.6mm"></span></span><span class="opt">F<span class="box" style="margin-left:.6mm"></span></span><span class="opt">U<span class="box" style="margin-left:.6mm"></span></span><span class="opt">P<span class="box" style="margin-left:.6mm"></span></span><span class="opt">O<span class="box" style="margin-left:.6mm"></span></span><span class="opt"> | <span class="box"></span>none</span></td><td><span class="opt"><span class="box"></span>Correct</span><span class="opt"><span class="box"></span>Wrong</span><span class="opt"><span class="box"></span>Asked</span></td></tr><tr><td rowspan="2"><b>3</b></td><td rowspan="2"><span class="opt"><span class="box"></span>Heart</span><span class="opt"><span class="box"></span>Windpipe</span><span class="opt"><span class="box"></span>Diaphragm</span><br><span class="opt"><span class="box"></span>Right lung</span><span class="opt"><span class="box"></span>Left lung</span></td><td>1st</td><td><span class="opt"><b>R</b> <span class="box"></span></span><span class="opt"><b>W</b> <span class="box"></span></span> &nbsp;because: <span class="opt">Z<span class="box" style="margin-left:.6mm"></span></span><span class="opt">F<span class="box" style="margin-left:.6mm"></span></span><span class="opt">U<span class="box" style="margin-left:.6mm"></span></span><span class="opt">P<span class="box" style="margin-left:.6mm"></span></span><span class="opt">O<span class="box" style="margin-left:.6mm"></span></span><span class="opt"> | <span class="box"></span>none</span></td><td><span class="opt"><span class="box"></span>Correct</span><span class="opt"><span class="box"></span>Wrong</span><span class="opt"><span class="box"></span>Asked</span></td></tr><tr><td>Hint</td><td><span class="opt"><b>R</b> <span class="box"></span></span><span class="opt"><b>W</b> <span class="box"></span></span> &nbsp;because: <span class="opt">Z<span class="box" style="margin-left:.6mm"></span></span><span class="opt">F<span class="box" style="margin-left:.6mm"></span></span><span class="opt">U<span class="box" style="margin-left:.6mm"></span></span><span class="opt">P<span class="box" style="margin-left:.6mm"></span></span><span class="opt">O<span class="box" style="margin-left:.6mm"></span></span><span class="opt"> | <span class="box"></span>none</span></td><td><span class="opt"><span class="box"></span>Correct</span><span class="opt"><span class="box"></span>Wrong</span><span class="opt"><span class="box"></span>Asked</span></td></tr><tr><td rowspan="2"><b>4</b></td><td rowspan="2"><span class="opt"><span class="box"></span>Heart</span><span class="opt"><span class="box"></span>Windpipe</span><span class="opt"><span class="box"></span>Diaphragm</span><br><span class="opt"><span class="box"></span>Right lung</span><span class="opt"><span class="box"></span>Left lung</span></td><td>1st</td><td><span class="opt"><b>R</b> <span class="box"></span></span><span class="opt"><b>W</b> <span class="box"></span></span> &nbsp;because: <span class="opt">Z<span class="box" style="margin-left:.6mm"></span></span><span class="opt">F<span class="box" style="margin-left:.6mm"></span></span><span class="opt">U<span class="box" style="margin-left:.6mm"></span></span><span class="opt">P<span class="box" style="margin-left:.6mm"></span></span><span class="opt">O<span class="box" style="margin-left:.6mm"></span></span><span class="opt"> | <span class="box"></span>none</span></td><td><span class="opt"><span class="box"></span>Correct</span><span class="opt"><span class="box"></span>Wrong</span><span class="opt"><span class="box"></span>Asked</span></td></tr><tr><td>Hint</td><td><span class="opt"><b>R</b> <span class="box"></span></span><span class="opt"><b>W</b> <span class="box"></span></span> &nbsp;because: <span class="opt">Z<span class="box" style="margin-left:.6mm"></span></span><span class="opt">F<span class="box" style="margin-left:.6mm"></span></span><span class="opt">U<span class="box" style="margin-left:.6mm"></span></span><span class="opt">P<span class="box" style="margin-left:.6mm"></span></span><span class="opt">O<span class="box" style="margin-left:.6mm"></span></span><span class="opt"> | <span class="box"></span>none</span></td><td><span class="opt"><span class="box"></span>Correct</span><span class="opt"><span class="box"></span>Wrong</span><span class="opt"><span class="box"></span>Asked</span></td></tr><tr><td rowspan="2"><b>5</b></td><td rowspan="2"><span class="opt"><span class="box"></span>Heart</span><span class="opt"><span class="box"></span>Windpipe</span><span class="opt"><span class="box"></span>Diaphragm</span><br><span class="opt"><span class="box"></span>Right lung</span><span class="opt"><span class="box"></span>Left lung</span></td><td>1st</td><td><span class="opt"><b>R</b> <span class="box"></span></span><span class="opt"><b>W</b> <span class="box"></span></span> &nbsp;because: <span class="opt">Z<span class="box" style="margin-left:.6mm"></span></span><span class="opt">F<span class="box" style="margin-left:.6mm"></span></span><span class="opt">U<span class="box" style="margin-left:.6mm"></span></span><span class="opt">P<span class="box" style="margin-left:.6mm"></span></span><span class="opt">O<span class="box" style="margin-left:.6mm"></span></span><span class="opt"> | <span class="box"></span>none</span></td><td><span class="opt"><span class="box"></span>Correct</span><span class="opt"><span class="box"></span>Wrong</span><span class="opt"><span class="box"></span>Asked</span></td></tr><tr><td>Hint</td><td><span class="opt"><b>R</b> <span class="box"></span></span><span class="opt"><b>W</b> <span class="box"></span></span> &nbsp;because: <span class="opt">Z<span class="box" style="margin-left:.6mm"></span></span><span class="opt">F<span class="box" style="margin-left:.6mm"></span></span><span class="opt">U<span class="box" style="margin-left:.6mm"></span></span><span class="opt">P<span class="box" style="margin-left:.6mm"></span></span><span class="opt">O<span class="box" style="margin-left:.6mm"></span></span><span class="opt"> | <span class="box"></span>none</span></td><td><span class="opt"><span class="box"></span>Correct</span><span class="opt"><span class="box"></span>Wrong</span><span class="opt"><span class="box"></span>Asked</span></td></tr>
+</table>
+<p class="foot">Wrong because: Z = wrong zone, F = flipped (back side up), U = upside down, P = partly outside the zone, O = other piece. None = time ran out. Asked = the station asked the operator.</p>
+
+<h2>Task 1, Part B: full build (only if the student reached it)</h2>
+<table>
+<tr><th>Organ</th><th>Heart</th><th>Windpipe</th><th>Diaphragm</th><th>Right lung</th><th>Left lung</th></tr>
+<tr><td><b>Really</b></td><td><span class="opt">R<span class="box" style="margin-left:.6mm"></span></span><span class="opt">W<span class="box" style="margin-left:.6mm"></span></span></td><td><span class="opt">R<span class="box" style="margin-left:.6mm"></span></span><span class="opt">W<span class="box" style="margin-left:.6mm"></span></span></td><td><span class="opt">R<span class="box" style="margin-left:.6mm"></span></span><span class="opt">W<span class="box" style="margin-left:.6mm"></span></span></td><td><span class="opt">R<span class="box" style="margin-left:.6mm"></span></span><span class="opt">W<span class="box" style="margin-left:.6mm"></span></span></td><td><span class="opt">R<span class="box" style="margin-left:.6mm"></span></span><span class="opt">W<span class="box" style="margin-left:.6mm"></span></span></td></tr>
+<tr><td><b>Station</b></td><td><span class="opt">C<span class="box" style="margin-left:.6mm"></span></span><span class="opt">W<span class="box" style="margin-left:.6mm"></span></span><span class="opt">?<span class="box" style="margin-left:.6mm"></span></span></td><td><span class="opt">C<span class="box" style="margin-left:.6mm"></span></span><span class="opt">W<span class="box" style="margin-left:.6mm"></span></span><span class="opt">?<span class="box" style="margin-left:.6mm"></span></span></td><td><span class="opt">C<span class="box" style="margin-left:.6mm"></span></span><span class="opt">W<span class="box" style="margin-left:.6mm"></span></span><span class="opt">?<span class="box" style="margin-left:.6mm"></span></span></td><td><span class="opt">C<span class="box" style="margin-left:.6mm"></span></span><span class="opt">W<span class="box" style="margin-left:.6mm"></span></span><span class="opt">?<span class="box" style="margin-left:.6mm"></span></span></td><td><span class="opt">C<span class="box" style="margin-left:.6mm"></span></span><span class="opt">W<span class="box" style="margin-left:.6mm"></span></span><span class="opt">?<span class="box" style="margin-left:.6mm"></span></span></td></tr>
+</table>
+<p class="foot">Station: C = correct, W = wrong, ? = could not check.</p>
+
+<h2>Task 2 and questionnaire</h2>
+<table>
+<tr><th style="width:42mm">Graph questions (3)</th><th style="width:42mm">Reading passage 1</th><th style="width:42mm">Reading passage 2</th><th>Usability questionnaire</th></tr>
+<tr><td><span class="opt"><span class="box"></span>Finished</span><span class="opt"><span class="box"></span>Not</span></td><td><span class="opt"><span class="box"></span>Finished</span><span class="opt"><span class="box"></span>Time ran out</span></td><td><span class="opt"><span class="box"></span>Finished</span><span class="opt"><span class="box"></span>Time ran out</span></td><td><span class="opt"><span class="box"></span>Finished</span><span class="opt"><span class="box"></span>Not</span></td></tr>
+</table>
+
+<h2>Problems (time, what happened, which part)</h2>
+<table class="tall"><tr><th style="width:16mm">Time</th><th>What happened</th><th style="width:34mm">Part affected</th><th style="width:26mm">Technical problem?</th></tr>
+<tr><td></td><td></td><td></td><td><span class="opt"><span class="box"></span>Yes</span><span class="opt"><span class="box"></span>No</span></td></tr>
+<tr><td></td><td></td><td></td><td><span class="opt"><span class="box"></span>Yes</span><span class="opt"><span class="box"></span>No</span></td></tr>
+<tr><td></td><td></td><td></td><td><span class="opt"><span class="box"></span>Yes</span><span class="opt"><span class="box"></span>No</span></td></tr>
+<tr><td></td><td></td><td></td><td><span class="opt"><span class="box"></span>Yes</span><span class="opt"><span class="box"></span>No</span></td></tr>
+</table>
+
+<div class="fields grid2" style="margin-top:3mm">
+  <div>Session ended: <span class="opt"><span class="box"></span>Completed</span><span class="opt"><span class="box"></span>Ended early</span><span class="opt"><span class="box"></span>Problem</span></div>
+  <div>Entered in Review: <span class="box"></span> &nbsp; Row in the Sheet checked: <span class="box"></span></div>
+</div>
+</section>
+</body></html>
