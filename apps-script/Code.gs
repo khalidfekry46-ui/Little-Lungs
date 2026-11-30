@@ -14,7 +14,8 @@
  * other rows (including one Sensors row per second) are appended. The full upload at the end tidies everything.
  */
 
-var TABS = ['Roster', 'Sessions', 'Placements', 'Trials', 'Breaths', 'Answers', 'Reading', 'Prep', 'Events', 'Sensors', 'Usability'];
+var TABS = ['Roster', 'Sessions', 'Placements', 'Trials', 'Breaths', 'Answers', 'Reading', 'Prep', 'Events', 'Sensors', 'Usability', 'Recorder'];
+/* Recorder: one row per student from the recorder's phone page (recorder/), keyed by its own session_id (REC-...) */
 var PHOTO_FOLDER = 'Anatomy Station board photos';
 
 function doPost(e) {
@@ -53,6 +54,7 @@ function doPost(e) {
 
 function doGet(e) {
   var p = (e && e.parameter) || {};
+  if (p.action === 'ping') return json({ ok: keyOk(p.key), error: keyOk(p.key) ? '' : 'Wrong sync key', message: 'Anatomy Station sync is running' });
   if (p.action !== 'export') return json({ ok: true, message: 'Anatomy Station sync is running' });
   if (!keyOk(p.key)) return json({ ok: false, error: 'Wrong sync key' });
   var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -65,7 +67,7 @@ function doGet(e) {
     var header = values.shift();
     tables[name] = values.map(function (row) {
       var o = {};
-      header.forEach(function (k, i) { o[k] = row[i]; });
+      header.forEach(function (k, i) { if (!(name === 'Recorder' && k === 'name')) o[k] = row[i]; });
       return o;
     });
   });
