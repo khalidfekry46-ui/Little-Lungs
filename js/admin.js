@@ -76,11 +76,57 @@ S.admin = (() => {
   }
 
   /* ---------- Student home ---------- */
+  /* A session with no end was cut off (tablet off, page reloaded, app crashed). The operator keeps its finished parts or deletes it. */
+  async function rescueBanner(box) {
+    const running = S.test.session && S.test.session.id;
+    const open = ((await S.store.sessions()) || []).filter(x => !x.end && !x.demo && x.id !== running);
+    box.replaceChildren(...open.map(x => {
+      const ev = (x.operator.events || []).map(e => e.t).filter(Boolean).sort();
+      const last = ev[ev.length - 1] || x.started_at;
+      const done = [`${(x.t1.items || []).filter(i => i.result).length} of 5 pieces`, x.t1.build && x.t1.build.pieces.length ? 'full build' : null,
+        `${(x.t2.answers || []).length} graph questions`, `${((x.t2.reading && x.t2.reading.passages) || []).length} reading passages`, x.sus ? 'usability questionnaire' : null].filter(Boolean).join(', ');
+      const card = h('div', { class: 'notice rescue' },
+        h('p', null, h('strong', null, `Unfinished session ${x.student.code}`), ` ${x.student.name || 'no name yet'}${x.student.grade ? ', ' + x.student.grade : ''}. Started ${new Date(x.started_at).toLocaleString()}, last saved ${new Date(last).toLocaleTimeString()}.`),
+        h('p', { class: 'muted small' }, `Finished: ${done}.`),
+        h('div', { class: 'row wrap' },
+          h('button', { class: 'btn', type: 'button', onclick: async () => {
+            if (!(await S.ui.askPin('Keep the finished parts'))) return;
+            const at = new Date().toISOString();
+            (x.t1.items || []).forEach(it => { if (!it.result && !it.void) it.void = { reason: 'Test interrupted during this piece', at }; });
+            if (x.t1.build && !x.t1.build.pieces.length && !x.t1.build.void) x.t1.build.void = { reason: 'Test interrupted during the full build', at };
+            /* Pieces and the full build the student never reached are left out of the score too */
+            for (let n = (x.t1.items || []).length + 1; n <= 5; n++) x.t1.items.push({ n, organ: null, level: null, attempts: [], result: null, points: 0, void: { reason: 'Test interrupted before this piece', at } });
+            const firsts = x.t1.items.filter(i => i.result === 'first').length;
+            if (!x.t1.build && firsts >= 4) x.t1.build = { pieces: [], timeout: false, points: 0, void: { reason: 'Test interrupted before the full build', at } };
+            x.ended_at = last;
+            x.duration_s = Math.round((new Date(last) - new Date(x.started_at)) / 1000);
+            x.end = { status: 'aborted', note: 'Interrupted (tablet or app closed). Finished parts kept.' };
+            x.review.log = x.review.log || [];
+            x.review.log.push({ at, action: 'kept after interruption', part: 'Whole session', reason: 'Unfinished parts marked technical problem' });
+            x.scores = S.score(x);
+            await S.store.saveSession(x);
+            S.sync.session(x).catch(() => {});
+            S.ui.toast(`${x.student.code} kept. Check it in Management > Review.`);
+            rescueBanner(box);
+          } }, 'Keep the finished parts'),
+          h('button', { class: 'btn danger', type: 'button', onclick: async () => {
+            if (!(await S.ui.askPin('Delete the unfinished session'))) return;
+            if (!(await S.ui.confirmBox(`Delete ${x.student.code}?`, 'Everything the student did in this session is removed from this tablet.', 'Delete', 'Cancel'))) return;
+            await S.store.del('sessions', x.id);
+            rescueBanner(box);
+          } }, 'Delete it')));
+      return card;
+    }));
+  }
+
   function home(message) {
     manageOpen = false;
+    const rescue = h('div', { class: 'rescues' });
+    rescueBanner(rescue).catch(e => console.error(e));
     const content = h('div', { class: 'shome' },
       h('section', { class: 'hero' },
         message ? h('p', { class: 'notice' }, message) : null,
+        rescue,
         S.art.homeScene(),
         h('h1', null, 'Little Lungs'),
         h('p', { class: 'tag' }, 'Smart Anatomy Test'),
@@ -121,7 +167,7 @@ S.admin = (() => {
       list.length ? h('div', { class: 'tablewrap' }, h('table', { class: 'data' },
         h('thead', null, h('tr', null, ['Date', 'Total', 'Result', 'Anatomy', 'Breathing', ''].map(x => h('th', null, x)))),
         h('tbody', null, list.map(x => { const sc = x.scores || S.score(x); return h('tr', null,
-          h('td', null, new Date(x.started_at).toLocaleString()), h('td', { class: 'num' }, `${sc.total} / 10`), h('td', null, sc.label),
+          h('td', null, new Date(x.started_at).toLocaleString()), h('td', { class: 'num' }, sc.total == null ? '\u2013' : `${sc.total} / 10`), h('td', null, sc.label),
           h('td', { class: 'num' }, `${sc.anatomy} / 5`), h('td', { class: 'num' }, `${sc.breathing} / 5`),
           h('td', null, h('button', { class: 'btn small', type: 'button', onclick: () => historyReport(x, back) }, 'View report'))); })))) : h('p', { class: 'muted' }, 'No tests on this tablet yet.'),
       h('h2', null, 'Prep practice'),
@@ -146,8 +192,8 @@ S.admin = (() => {
       S.report.summary(x),
       h('section', null, h('h2', null, 'Task 1 pieces'), h('div', { class: 'tablewrap' }, h('table', { class: 'data' },
         h('thead', null, h('tr', null, ['Piece', 'Organ', 'Level', 'Result', 'Points'].map(c => h('th', null, c)))),
-        h('tbody', null, x.t1.items.map(it => h('tr', null, h('td', null, it.n), h('td', null, S.ORGAN_NAME[it.organ]), h('td', null, it.level),
-          h('td', null, { first: 'Correct first try', hint: 'Correct after hint', wrong: 'Wrong', timeout: 'Time ran out' }[it.result] || it.result), h('td', { class: 'num' }, it.points))))))),
+        h('tbody', null, x.t1.items.map(it => h('tr', null, h('td', null, it.n), h('td', null, S.ORGAN_NAME[it.organ] || 'Not reached'), h('td', null, it.level || ''),
+          h('td', null, it.void ? 'Not counted (technical problem)' : { first: 'Correct first try', hint: 'Correct after hint', wrong: 'Wrong', timeout: 'Time ran out' }[it.result] || it.result || ''), h('td', { class: 'num' }, it.points))))))),
       h('section', null, h('h2', null, 'Task 2 answers'), h('div', { class: 'tablewrap' }, h('table', { class: 'data' },
         h('thead', null, h('tr', null, ['Question', 'Your answer', 'Correct answer', 'Result'].map(c => h('th', null, c)))),
         h('tbody', null, [...answers, ...readRows].map(r => h('tr', null, r.map(c => h('td', null, c)))))))),
@@ -338,15 +384,44 @@ S.admin = (() => {
     const srcNote = o => (o.gt_source === 'sim' ? h('span', { class: 'muted small' }, ' simulated') : null);
     const setGt = (o, v) => { o.gt = v; o.gt_source = 'recorder'; };
 
+    /* "Technical problem": the part is kept but left out of the score and the statistics, with a reason */
+    const voidCtl = [];
+    const voidCell = (obj, label, attrs = {}) => {
+      const cb = h('input', { type: 'checkbox' });
+      cb.checked = !!obj.void;
+      const rs = h('input', { type: 'text', placeholder: 'What went wrong?', value: obj.void ? obj.void.reason : '' });
+      rs.hidden = !cb.checked;
+      cb.addEventListener('change', () => { rs.hidden = !cb.checked; if (cb.checked) rs.focus(); });
+      voidCtl.push({ obj, label, cb, rs });
+      return h('td', { class: 'voidcell', ...attrs }, h('label', { class: 'check' }, cb, h('span', null, 'Technical problem')), rs);
+    };
     const plRows = [];
-    x.t1.items.forEach(it => it.attempts.forEach(a => {
-      if (a.ai_verdict === 'timeout') { plRows.push(h('tr', null, h('td', null, `Piece ${it.n}`), h('td', null, S.ORGAN_NAME[it.organ]), h('td', null, `Level ${it.level}`), h('td', null, a.a === 1 ? 'First try' : 'After hint'), h('td', { colspan: 2 }, 'Time ran out, nothing to check'))); return; }
-      plRows.push(h('tr', null, h('td', null, `Piece ${it.n}`), h('td', null, S.ORGAN_NAME[it.organ]), h('td', null, `Level ${it.level}`), h('td', null, a.a === 1 ? 'First try' : 'After hint'),
-        h('td', null, seg([['correct', 'Correct'], ['wrong', 'Wrong']], a.gt_source === 'recorder' ? a.gt : (a.gt_source === 'sim' ? a.gt : null), v => setGt(a, v)), srcNote(a)),
-        aiCell(`${a.ai_verdict}${a.error ? ', ' + a.error.replace(/_/g, ' ') : ''}`)));
-    }));
-    if (x.t1.build) x.t1.build.pieces.forEach(p => plRows.push(h('tr', null, h('td', null, 'Full build'), h('td', null, S.ORGAN_NAME[p.organ]), h('td', null, ''), h('td', null, ''),
-      h('td', null, seg([['correct', 'Correct'], ['wrong', 'Wrong']], p.gt || null, v => setGt(p, v)), srcNote(p)), aiCell(p.ai_verdict))));
+    x.t1.items.forEach(it => {
+      const label = `Piece ${it.n} (${S.ORGAN_NAME[it.organ] || 'not reached'})`;
+      const vc = () => voidCell(it, label, { rowspan: Math.max(1, it.attempts.length) });
+      if (!it.attempts.length) { plRows.push(h('tr', null, h('td', null, `Piece ${it.n}`), h('td', null, S.ORGAN_NAME[it.organ] || 'Not reached'), h('td', null, it.level ? `Level ${it.level}` : ''), h('td', null, ''), h('td', { colspan: 2 }, 'Not finished'), vc())); return; }
+      it.attempts.forEach(a => {
+        const cells = [h('td', null, `Piece ${it.n}`), h('td', null, S.ORGAN_NAME[it.organ]), h('td', null, `Level ${it.level}`), h('td', null, a.a === 1 ? 'First try' : 'After hint')];
+        if (a.ai_verdict === 'timeout') cells.push(h('td', { colspan: 2 }, 'Time ran out, nothing to check'));
+        else cells.push(h('td', null, seg([['correct', 'Correct'], ['wrong', 'Wrong']], a.gt_source === 'recorder' ? a.gt : (a.gt_source === 'sim' ? a.gt : null), v => setGt(a, v)), srcNote(a)),
+          aiCell(`${a.ai_verdict}${a.error ? ', ' + a.error.replace(/_/g, ' ') : ''}`));
+        if (a === it.attempts[0]) cells.push(vc());
+        plRows.push(h('tr', null, cells));
+      });
+    });
+    if (x.t1.build && !x.t1.build.pieces.length) plRows.push(h('tr', null, h('td', null, 'Full build'), h('td', null, ''), h('td', null, ''), h('td', null, ''), h('td', { colspan: 2 }, 'Not finished'), voidCell(x.t1.build, 'Full build')));
+    if (x.t1.build) x.t1.build.pieces.forEach((p, i) => plRows.push(h('tr', null, h('td', null, 'Full build'), h('td', null, S.ORGAN_NAME[p.organ]), h('td', null, ''), h('td', null, ''),
+      h('td', null, seg([['correct', 'Correct'], ['wrong', 'Wrong']], p.gt || null, v => setGt(p, v)), srcNote(p)), aiCell(p.ai_verdict),
+      i === 0 ? voidCell(x.t1.build, 'Full build', { rowspan: x.t1.build.pieces.length }) : null)));
+
+    /* Task 2 questions and the usability questionnaire */
+    const qRows = [];
+    (x.t2.answers || []).filter(a => String(a.qid).startsWith('B')).forEach((a, i) => qRows.push(h('tr', null,
+      h('td', null, `Graph question ${i + 1}`), h('td', null, a.correct ? 'Correct' : a.choice ? 'Wrong' : 'No answer'), voidCell(a, `Graph question ${i + 1}`))));
+    ((x.t2.reading && x.t2.reading.passages) || []).forEach(p => qRows.push(h('tr', null,
+      h('td', null, `Reading passage ${p.n} (${S.reading.LEVEL_NAME[p.level]})`), h('td', null, `${p.answers.filter(a => a.correct).length} of 5 correct${p.ended === 'timeout' ? ', time ran out' : ''}`), voidCell(p, `Reading passage ${p.n}`))));
+    if (x.sus) qRows.push(h('tr', null, h('td', null, 'Usability questionnaire (SUS)'), h('td', null, `${x.sus.score} of 100`), voidCell(x.sus, 'Usability questionnaire')));
+    const log = (x.review.log || []).slice().reverse();
 
     const brRows = [];
     x.t2.trials.forEach(t => t.breaths.forEach(b => {
@@ -365,6 +440,16 @@ S.admin = (() => {
     const msg = h('span', { class: 'muted' });
 
     const saveBtn = S.ui.button('Save ground truth', async () => {
+      const missing = voidCtl.filter(c => c.cb.checked && !c.rs.value.trim());
+      if (missing.length) { msg.textContent = `Write what went wrong for: ${missing.map(c => c.label).join(', ')}.`; missing[0].rs.focus(); return; }
+      x.review.log = x.review.log || [];
+      const at = new Date().toISOString();
+      voidCtl.forEach(c => {
+        const reason = c.rs.value.trim();
+        if (c.cb.checked && (!c.obj.void || c.obj.void.reason !== reason)) { c.obj.void = { reason, at }; x.review.log.push({ at, action: 'technical problem', part: c.label, reason }); }
+        else if (!c.cb.checked && c.obj.void) { delete c.obj.void; x.review.log.push({ at, action: 'counted again', part: c.label, reason: '' }); }
+      });
+      x.scores = S.score(x);
       x.review.hr_ref_bpm = hrIn.value === '' ? null : Number(hrIn.value);
       x.review.valid = valid.checked;
       x.review.exclude_reason = reason.value.trim();
@@ -380,15 +465,20 @@ S.admin = (() => {
     const revealBtn = h('button', { class: 'btn', type: 'button', onclick: () => { reveal = !reveal; aiCells.forEach(c => c.classList.toggle('hidden', !reveal)); revealBtn.textContent = reveal ? 'Hide AI results' : 'Show AI results'; } }, 'Show AI results');
     const st = x.scores || S.score(x);
     frame(`Review ${x.student.code}`, h('div', { class: 'review' },
-      h('p', null, `${x.student.grade}, started ${new Date(x.started_at).toLocaleString()} on ${x.device.label}. Score ${st.total} out of 10. ${x.end.note ? 'Note: ' + x.end.note : ''}`),
+      h('p', null, `${x.student.grade}, started ${new Date(x.started_at).toLocaleString()} on ${x.device.label}. Score ${st.total == null ? 'not available' : st.total + ' out of 10'}${S.voidCount(x) ? `, ${S.voidCount(x)} part(s) marked technical problem` : ''}. ${x.end.note ? 'Note: ' + x.end.note : ''}`),
       h('section', null, h('h2', null, 'Task 1 placements'), h('p', { class: 'muted' }, 'Was the piece really placed correctly? Use what the recorder saw, not the screen.'),
-        h('div', { class: 'tablewrap' }, h('table', { class: 'data' }, h('thead', null, h('tr', null, ['Item', 'Organ asked', 'Level', 'Attempt', 'Recorder', 'AI'].map(t => h('th', null, t)))), h('tbody', null, plRows)))),
+        h('div', { class: 'tablewrap' }, h('table', { class: 'data' }, h('thead', null, h('tr', null, ['Item', 'Organ asked', 'Level', 'Attempt', 'Recorder', 'AI', 'Problem'].map(t => h('th', null, t)))), h('tbody', null, plRows)))),
+      h('section', null, h('h2', null, 'Task 2 questions and usability'),
+        h('p', { class: 'muted' }, 'Tick "Technical problem" only when something outside the student went wrong (tablet moved, app froze, the student was interrupted). The part is kept in the data but left out of the score and the statistics. A mistake by the camera AI is not a technical problem: mark the recorder\u2019s verdict instead.'),
+        h('div', { class: 'tablewrap' }, h('table', { class: 'data' }, h('thead', null, h('tr', null, ['Part', 'Result', 'Problem'].map(t => h('th', null, t)))), h('tbody', null, qRows.length ? qRows : h('tr', null, h('td', { colspan: 3 }, 'No questions in this session.')))))),
       h('section', null, h('h2', null, 'Task 2 breaths'), h('p', { class: 'muted' }, 'Which type of breathing did the student really do on each breath?'),
         h('div', { class: 'tablewrap' }, h('table', { class: 'data' }, h('thead', null, h('tr', null, ['Trial', 'Command', 'Attempt', 'Breath', 'Recorder', 'AI'].map(t => h('th', null, t)))), h('tbody', null, brRows.length ? brRows : h('tr', null, h('td', { colspan: 6 }, 'No breathing trials in this session.')))))),
       h('section', null, h('h2', null, 'Heart rate reference'),
         h('label', { class: 'field inline' }, h('span', null, 'Pulse oximeter reading at the end of calibration (beats per minute)'), hrIn), picoHr),
       h('section', null, h('h2', null, 'Use in statistics'),
         h('label', { class: 'check' }, valid, h('span', null, 'Include this session in statistics')), h('label', { class: 'field' }, h('span', null, 'Reason for excluding'), reason)),
+      log.length ? h('section', null, h('h2', null, 'Changes made in Review'),
+        h('ul', { class: 'small' }, log.map(l => h('li', null, `${new Date(l.at).toLocaleString()}: ${l.part}, ${l.action}${l.reason ? ' (' + l.reason + ')' : ''}`)))) : null,
       h('div', { class: 'row wrap sticky' }, saveBtn, revealBtn,
         h('button', { class: 'btn', type: 'button', onclick: () => download(`${x.student.code}_${x.id}_raw.json`, JSON.stringify({ id: x.id, student_code: x.student.code, device: x.device, windows: x.raw.windows, phases: x.raw.phases, hr: x.raw.hr, belts: x.raw.belts }), 'application/json') }, 'Download raw signals'),
         h('button', { class: 'btn', type: 'button', onclick: reviewList }, 'Back to the list'), msg)), 'review');

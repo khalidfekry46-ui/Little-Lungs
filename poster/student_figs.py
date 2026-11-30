@@ -43,7 +43,7 @@ class Data:
         self.demo = not real
         self.sessions = real or [s for s in S if B(s.get("valid")) and s.get("end_status") == "completed"]
         ids = {s["session_id"] for s in self.sessions}
-        keep = lambda rows: [r for r in rows if r.get("session_id") in ids]
+        keep = lambda rows: [r for r in rows if r.get("session_id") in ids and not B(r.get("void"))]  # "technical problem" rows are left out
         self.placements = keep(load(folder, "placements"))
         self.answers = keep(load(folder, "answers"))
         self.reading = keep(load(folder, "reading"))
@@ -73,6 +73,12 @@ def boxjitter(ax, groups, x0=0, width=0.55, color="black", fill="white", rng=Non
         jx = x + rng.uniform(-width * 0.42, width * 0.42, len(v)); jy = v
         ax.plot(jx, jy, "o", ms=ms, mfc=color, mec="white", mew=0.4, alpha=0.85, ls="none", zorder=4)
 
+def reading_pct(s):
+    """Reading % correct over the passages that counted (a passage marked technical problem is left out)."""
+    rc, nq = N(s.get("reading_correct")), N(s.get("reading_questions"))
+    if rc is None: return None
+    return 100 * rc / nq if nq else rc * 10
+
 # ---------------------------------------------------------------- 1. Prep groups
 def prep_group(s, attempts):
     mine = [a for a in attempts.values() if a["key"] and a["key"] == s.get("student_key") and a["finished"] and a["finished"] < s.get("started_at", "")]
@@ -91,9 +97,9 @@ def fig_prep(D, out):
     G = [("none", "No Prep"), ("blind", "Prep, did not check\nmistakes"), ("investigated", "Prep, checked\nmistakes"), ("no_mistakes", "Prep, no\nmistakes")]
     by = defaultdict(list); count = []
     for s in D.sessions:
-        rc = N(s.get("reading_correct"))
+        rc = reading_pct(s)
         if rc is None: continue
-        g, k = prep_group(s, att); by[g].append(rc * 10); count.append((k, rc * 10))
+        g, k = prep_group(s, att); by[g].append(rc); count.append((k, rc))
     fig = plt.figure(figsize=(11.5, 5.4)); D.stamp(fig)
     title(fig, "Reading score by Prep practice before the test", "Each dot is one student. Reading = 10 questions over two passages.")
     ax = fig.add_axes([0.07, 0.17, 0.5, 0.6]); gg(ax, "y")
@@ -169,8 +175,9 @@ def fig_grade_prior(D, out):
         ax = fig.add_axes([0.07 + j * 0.49, 0.2, 0.41, 0.57]); gg(ax, "y")
         for gi, g in enumerate(GRADES):
             for dx, (pv, (pl, pc)) in zip((-0.2, 0.2), PRIOR.items()):
-                v = [N(s.get(col)) for s in D.sessions if s.get("grade") == g and s.get("prior_study") == pv]
-                v = [x * (10 if col == "reading_correct" else 1) for x in v if x is not None]
+                rows = [s for s in D.sessions if s.get("grade") == g and s.get("prior_study") == pv]
+                v = [reading_pct(s) if col == "reading_correct" else N(s.get(col)) for s in rows]
+                v = [x for x in v if x is not None]
                 if v: boxjitter(ax, [(gi + dx, v)], width=0.34, color=pc, rng=rng, ms=3.6)
             n = sum(1 for s in D.sessions if s.get("grade") == g)
             ax.text(gi, ylim[1] - (ylim[1] - ylim[0]) * 0.04, f"n = {n}", ha="center", fontsize=8, color=MID)

@@ -1,25 +1,34 @@
 /* Scoring, the session record, and the flat tables sent to Google Sheets and used for statistics. */
 window.S = window.S || {};
 
+S.ITEM_MAX = [2, 2, 3, 3, 3]; /* best possible points for piece 1 to 5 in Part 1A */
 S.ANATOMY_MAX = 18;   /* 2 + 2 + 3 + 3 + 3 in Part 1A, plus 5 in the full build */
 S.BREATHING_MAX = 15; /* 2 trials x 2, plus 3 graph questions, plus reading scaled to 8 */
 
 S.score = function (session) {
   const t1 = session.t1 || { items: [], build: null };
   const t2 = session.t2 || { trials: [], answers: [] };
-  const aRaw = t1.items.reduce((t, i) => t + (i.points || 0), 0) + ((t1.build && t1.build.points) || 0);
+  /* Parts marked "technical problem" in Review are left out: they score nothing and their maximum is removed */
+  const ok = x => !(x && x.void);
+  const items = t1.items.filter(ok);
+  const build = t1.build && ok(t1.build) ? t1.build : null;
+  const aRaw = items.reduce((t, i) => t + (i.points || 0), 0) + ((build && build.points) || 0);
+  const aMax = S.ANATOMY_MAX - t1.items.filter(i => !ok(i)).reduce((t, i) => t + S.ITEM_MAX[i.n - 1], 0) - (t1.build && !ok(t1.build) ? 5 : 0);
   const trialPts = (t2.trials || []).reduce((t, tr) => t + (tr.points || 0), 0);
-  const ansPts = (t2.answers || []).reduce((t, a) => t + (a.correct && String(a.qid).startsWith('B') ? 1 : 0), 0);
-  const rd = t2.reading && t2.reading.passages ? t2.reading.passages.reduce((t, x) => t + x.points, 0) : 0;
-  const readPts = S.READING_WEIGHT * rd / S.READING_MAX;
+  const graphAns = (t2.answers || []).filter(a => String(a.qid).startsWith('B'));
+  const ansPts = graphAns.filter(ok).reduce((t, a) => t + (a.correct ? 1 : 0), 0);
+  const passages = t2.reading && t2.reading.passages ? t2.reading.passages : [];
+  const rd = passages.filter(ok).reduce((t, x) => t + x.points, 0);
+  const readMax = S.READING_MAX - passages.filter(x => !ok(x)).reduce((t, x) => t + (x.max || 0), 0);
+  const readPts = readMax > 0 ? S.READING_WEIGHT * rd / readMax : 0;
   const bRaw = +(trialPts + ansPts + readPts).toFixed(2);
   /* Breathing trials switched off: Task 2 is scored out of the graph questions and reading only */
-  const bMax = S.breathingRan(session) ? S.BREATHING_MAX : S.BREATHING_MAX - 4;
-  const anatomy = S.util.roundHalf(5 * aRaw / S.ANATOMY_MAX);
-  const breathing = S.util.roundHalf(5 * bRaw / bMax);
-  const total = anatomy + breathing;
-  const lab = S.LABELS.find(l => total >= l[0]);
-  return { anatomy_raw: aRaw, anatomy_max: S.ANATOMY_MAX, anatomy, reading_raw: rd, reading_points: +readPts.toFixed(2), breathing_raw: bRaw, breathing_max: bMax, breathing, total, label: lab[1], label_clip: lab[2] };
+  const bMax = (S.breathingRan(session) ? S.BREATHING_MAX : S.BREATHING_MAX - 4) - graphAns.filter(a => !ok(a)).length - (readMax > 0 ? 0 : S.READING_WEIGHT);
+  const anatomy = aMax > 0 ? S.util.roundHalf(5 * aRaw / aMax) : null;
+  const breathing = bMax > 0 ? S.util.roundHalf(5 * bRaw / bMax) : null;
+  const total = anatomy == null || breathing == null ? null : anatomy + breathing;
+  const lab = total == null ? [0, 'Not scored', null] : S.LABELS.find(l => total >= l[0]);
+  return { anatomy_raw: aRaw, anatomy_max: aMax, anatomy, reading_raw: rd, reading_points: +readPts.toFixed(2), breathing_raw: bRaw, breathing_max: bMax, breathing, total, label: lab[1], label_clip: lab[2] };
 };
 
 S.newSession = function () {
@@ -88,7 +97,7 @@ S.flatten = function (s) {
       ai_verdict: at.ai_verdict, ai_error: at.error || '', ai_zone: at.seenZone || '', ai_class: at.seenCls || '', ai_conf: at.conf != null ? +at.conf.toFixed(3) : null,
       time_to_place_ms: at.place_ms != null ? Math.round(at.place_ms) : null, response_ms: at.response_ms != null ? Math.round(at.response_ms) : null,
       timeout: !!at.timeout, hint_used: at.a === 2, item_result: it.result, item_points: it.points,
-      gt_verdict: at.gt || '', gt_source: at.gt_source || ''
+      gt_verdict: at.gt || '', gt_source: at.gt_source || '', void: !!it.void, void_reason: it.void ? it.void.reason : ''
     }));
   });
   if (s.t1.build && s.t1.build.pieces) {
@@ -97,7 +106,7 @@ S.flatten = function (s) {
       ai_verdict: p.ai_verdict, ai_error: '', ai_zone: p.organ, ai_class: p.seenCls || '', ai_conf: p.conf != null ? +p.conf.toFixed(3) : null,
       time_to_place_ms: null, response_ms: s.t1.build.response_ms != null ? Math.round(s.t1.build.response_ms) : null,
       timeout: !!s.t1.build.timeout, hint_used: false, item_result: p.ai_verdict, item_points: p.ai_verdict === 'correct' ? 1 : 0,
-      gt_verdict: p.gt || '', gt_source: p.gt_source || ''
+      gt_verdict: p.gt || '', gt_source: p.gt_source || '', void: !!s.t1.build.void, void_reason: s.t1.build.void ? s.t1.build.void.reason : ''
     }));
   }
   const trials = [], breaths = [];
@@ -111,29 +120,33 @@ S.flatten = function (s) {
       gt_label: b.gt || '', gt_source: b.gt_source || ''
     }));
   });
-  const answers = (s.t2.answers || []).map(a => ({ ...base, simulated, qid: a.qid, choice: a.choice || '', correct_answer: a.correct_answer, correct: !!a.correct, time_ms: a.time_ms != null ? Math.round(a.time_ms) : null, graph_source: a.graph_source || '' }));
+  const answers = (s.t2.answers || []).map(a => ({ ...base, simulated, qid: a.qid, choice: a.choice || '', correct_answer: a.correct_answer, correct: !!a.correct, time_ms: a.time_ms != null ? Math.round(a.time_ms) : null, graph_source: a.graph_source || '', void: !!a.void, void_reason: a.void ? a.void.reason : '' }));
   const events = (s.operator.events || []).map(e => ({ ...base, t: e.t, type: e.type, note: e.note || '' }));
   const rdg = s.t2.reading || { passages: [] };
   const reading = [];
   rdg.passages.forEach(x => x.answers.forEach(a => reading.push({
     ...base, simulated, student_key: s.student.key || '', grade: s.student.grade, passage_no: x.n, passage_id: x.id, level: x.level,
     q_no: a.q, question_id: a.id, difficulty: a.d, choice: a.choice == null ? '' : 'ABCD'[a.choice], correct: !!a.correct,
-    changes: a.changes, time_ms: a.time_ms, first_ms: a.first_ms, ended: x.ended, passage_points: x.points, did_well: !!x.well })));
+    changes: a.changes, time_ms: a.time_ms, first_ms: a.first_ms, ended: x.ended, passage_points: x.points, did_well: !!x.well, void: !!x.void, void_reason: x.void ? x.void.reason : '' })));
+  const okP = rdg.passages.filter(x => !x.void);
   Object.assign(sessions[0], {
     student_key: s.student.key || '',
-    reading_raw: rdg.passages.length ? rdg.passages.reduce((t, x) => t + x.points, 0) : null,
-    reading_max_path: rdg.passages.length ? rdg.passages.reduce((t, x) => t + x.max, 0) : null,
-    reading_correct: rdg.passages.length ? rdg.passages.reduce((t, x) => t + x.answers.filter(a => a.correct).length, 0) : null,
+    reading_raw: okP.length ? okP.reduce((t, x) => t + x.points, 0) : null,
+    reading_max_path: okP.length ? okP.reduce((t, x) => t + x.max, 0) : null,
+    reading_correct: okP.length ? okP.reduce((t, x) => t + x.answers.filter(a => a.correct).length, 0) : null,
+    reading_questions: okP.length * 5,
     reading_path: (rdg.path || []).join('>'), reading_moved_up: !!rdg.moved_up,
-    graph_correct: (s.t2.answers || []).filter(a => String(a.qid).startsWith('B') && a.correct).length
+    graph_correct: (s.t2.answers || []).filter(a => String(a.qid).startsWith('B') && !a.void && a.correct).length,
+    graph_questions: (s.t2.answers || []).filter(a => String(a.qid).startsWith('B') && !a.void).length,
+    technical_voids: S.voidCount(s)
   });
   /* DR4: one row per SUS sentence */
-  const sus = s.sus && s.sus.answers ? s.sus.answers.map((v, i) => ({ ...base, simulated, item: i + 1, statement: S.SUS[i], answer: v, positive: i % 2 === 0 })) : [];
+  const sus = s.sus && s.sus.answers ? s.sus.answers.map((v, i) => ({ ...base, simulated, item: i + 1, statement: S.SUS[i], answer: v, positive: i % 2 === 0, void: !!s.sus.void, void_reason: s.sus.void ? s.sus.void.reason : '' })) : [];
   /* DR3: how long live rows took to be stored in the Sheet (tablet clock, from the event to the Sheet's reply) */
   const lv = (s.sync && s.sync.live_delays) || [];
   const U = S.util;
   Object.assign(sessions[0], {
-    sus_score: s.sus ? s.sus.score : null,
+    sus_score: s.sus && !s.sus.void ? s.sus.score : null,
     cloud_live_rows: lv.length,
     cloud_delay_median_ms: lv.length ? Math.round(U.median(lv)) : null,
     cloud_delay_p95_ms: lv.length ? Math.round(U.quantile(lv, 0.95)) : null,
@@ -177,10 +190,14 @@ S.flattenAll = function (list) {
   return out;
 };
 
+/* How many parts of a session were marked "technical problem" */
+S.voidCount = s => (s.t1.items || []).filter(i => i.void).length + (s.t1.build && s.t1.build.void ? 1 : 0)
+  + (s.t2.answers || []).filter(a => a.void).length + ((s.t2.reading && s.t2.reading.passages) || []).filter(x => x.void).length + (s.sus && s.sus.void ? 1 : 0);
+
 S.reviewStatus = function (s) {
   const pl = [];
-  (s.t1.items || []).forEach(it => it.attempts.forEach(a => pl.push(a)));
-  if (s.t1.build && s.t1.build.pieces) pl.push(...s.t1.build.pieces);
+  (s.t1.items || []).filter(it => !it.void).forEach(it => it.attempts.forEach(a => pl.push(a)));
+  if (s.t1.build && s.t1.build.pieces && !s.t1.build.void) pl.push(...s.t1.build.pieces);
   const br = [];
   (s.t2.trials || []).forEach(t => t.breaths.forEach(b => { if (!b.missing) br.push(b); }));
   const done = x => x.gt && x.gt_source === 'recorder';

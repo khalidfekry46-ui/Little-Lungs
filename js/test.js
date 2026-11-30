@@ -880,11 +880,11 @@ S.report = {
     const readOk = rd.passages.reduce((t, x) => t + x.answers.filter(a => a.correct).length, 0);
     const levels = rd.passages.map(x => S.reading.LEVEL_NAME[x.level]).join(', then ');
     return h('div', { class: 'results' },
-      h('div', { class: 'total' }, h('span', { class: 'big' }, String(sc.total)), h('span', { class: 'of' }, 'out of 10'), h('span', { class: 'label' }, sc.label)),
+      h('div', { class: 'total' }, h('span', { class: 'big' }, sc.total == null ? '\u2013' : String(sc.total)), h('span', { class: 'of' }, 'out of 10'), h('span', { class: 'label' }, sc.label)),
       h('dl', { class: 'breakdown' },
-        h('dt', null, 'Anatomy'), h('dd', null, `${sc.anatomy} out of 5`),
+        h('dt', null, 'Anatomy'), h('dd', null, sc.anatomy == null ? 'Not scored (technical problem)' : `${sc.anatomy} out of 5`),
         h('dt', null, 'Highest level reached'), h('dd', null, `Level ${session.t1.highest_level}`),
-        h('dt', null, 'Breathing'), h('dd', null, `${sc.breathing} out of 5`),
+        h('dt', null, 'Breathing'), h('dd', null, sc.breathing == null ? 'Not scored (technical problem)' : `${sc.breathing} out of 5`),
         h('dt', null, 'Breathing control'), h('dd', null, S.breathingRan(session) ? `${trialsOk} of 2 trials correct` : 'Not taken'),
         h('dt', null, 'Physiology understanding'), h('dd', null, `${graphOk} of 3 graph questions correct`),
         h('dt', null, 'Reading'), h('dd', null, rd.passages.length ? `${readOk} of ${rd.passages.length * 5} correct (${levels})` : 'Not taken')));

@@ -29,6 +29,15 @@ This round tests everything except the breathing trials: the anatomy assembly (5
 - A second team member is the **recorder**: they watch the board and write, for each placement, whether the piece was really correct or wrong. Afterwards they enter this in **Management > Review**. These answers are the truth for the "station vs recorder" confusion-matrix figure, which is the real-student test of the AI's accuracy.
 - Do not help the student or tell them answers. The student reads, answers the questions and fills in the SUS on the tablet by themselves.
 
+## 3b. When something goes wrong (build 1.9.8)
+
+Never redo a test, and never change what a student answered. Mark the broken part instead: it stays in the data, but it is left out of the score and the statistics.
+
+- **During the test:** press and hold for the operator menu, then **Flag a problem** with a short note (what happened, which piece). Let the test continue if you can. If the station cannot continue, choose **End session now**.
+- **After the test:** go to Management > Review, open the session, and tick **Technical problem** on the broken part. This can be one placement, the full build, one graph question, one reading passage, or the SUS. Write what went wrong. The score is recalculated out of the parts that remain, and every change is listed under "Changes made in Review".
+- **Technical problem** means something outside the student went wrong: the tablet moved, a marker fell off, the app froze, someone interrupted. A wrong verdict by the camera AI is **not** a technical problem. For that, mark the recorder's verdict, because it counts in the AI's accuracy.
+- **Tablet switched off, page reloaded or app crashed:** after unlocking, Home shows the **Unfinished session** card. Choose **Keep the finished parts** to save it as ended early. Pieces it never reached are marked as a technical problem automatically, and everything already done still counts in the per-item statistics. Choose **Delete it** only if nothing useful was finished. A session ended early is left out of the per-student graphs, so if the student is still there and has time, a new full session is better.
+
 ## 4. After the sessions
 
 1. Management > Review: enter the recorder's verdicts for every session.

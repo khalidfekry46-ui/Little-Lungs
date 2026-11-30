@@ -650,3 +650,11 @@ select.inline { width: auto; min-height: 44px; }
 .sus-scale { display: grid; grid-template-columns: repeat(5, 1fr); gap: .35rem; }
 .sus-opt { padding: .55rem .3rem; border-radius: 10px; border: 1.5px solid var(--line, #c9d2dc); background: transparent; font: inherit; font-size: .9rem; line-height: 1.15; cursor: pointer; color: inherit; }
 .sus-opt[aria-pressed="true"] { background: var(--accent, #1f6feb); border-color: var(--accent, #1f6feb); color: #fff; }
+
+/* Technical problem controls in Review, and unfinished-session cards on Home */
+.voidcell { min-width: 11rem; }
+.voidcell input[type=text] { display: block; width: 100%; margin-top: .3rem; }
+.voidcell input[hidden] { display: none; }
+.rescues { width: 100%; max-width: 40rem; text-align: left; }
+.rescue { margin: .5rem 0; }
+.rescue p { margin: .25rem 0; }

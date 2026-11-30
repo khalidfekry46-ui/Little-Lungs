@@ -20,7 +20,8 @@ S.analysis = (() => {
     const keep = allSessions.filter(s => bool(s.valid) && (includeSimulated || !bool(s.simulated)));
     const ids = new Set(keep.map(s => s.session_id));
     const completed = keep.filter(s => s.end_status === 'completed');
-    const pick = name => (tables[name] || []).filter(r => ids.has(r.session_id));
+    /* Rows marked "technical problem" in Review are left out of every statistic */
+    const pick = name => (tables[name] || []).filter(r => ids.has(r.session_id) && !bool(r.void));
     const placements = pick('Placements'), trials = pick('Trials'), breaths = pick('Breaths'), answers = pick('Answers');
 
     /* ---- Placement detection accuracy (AI verdict vs recorder) ---- */
