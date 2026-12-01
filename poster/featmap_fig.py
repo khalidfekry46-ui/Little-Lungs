@@ -253,11 +253,10 @@ def main_bw(i=1, out="fig_a04b_left_lung_bw"):
     def crop(a):
         k = a.shape[0] / 224
         return a[int(y0 * k):int(np.ceil(y1 * k)), int(x0 * k):int(np.ceil(x1 * k))]
-    E = crop(edges(img)); L1 = np.stack(acts["317"])[i]
+    L1 = np.stack(acts["317"])[i]
     pc = crop(img)
     panels = [
         ("Camera picture", "zone in colour", pc, None),
-        ("Hand-made edges", "brightness change", E, (0, np.percentile(E, 99.5))),
         ("Layer 1: edges", "filter %d of 32" % EDGE_F, crop(L1[EDGE_F]), tuple(np.percentile(crop(L1[EDGE_F]), [0.5, 99.5]))),
         ("Layer 1: colour", "filter 30 of 32", crop(L1[30]), tuple(np.percentile(crop(L1[30]), [0.5, 99.5]))),
         ("Block 3: textures", "filter %d of 144" % f3, crop(acts["342"][i][f3]), (0, np.percentile(crop(acts["342"][i][f3]), 99.5))),
@@ -269,7 +268,7 @@ def main_bw(i=1, out="fig_a04b_left_lung_bw"):
     fig.text(0.025, 0.955, "What the camera AI sees in the %s" % name.lower(), fontsize=20, fontweight="bold", color=INKc)
     fig.text(0.025, 0.912, "One real picture from the unseen test session. White = strong response, black = none. "
              "Early steps find edges and colours; deeper steps respond to the organ itself.", fontsize=12.5, color=SOFT)
-    W, gx, xs0, yb, h = 0.072, 0.02, 0.025, 0.21, 0.6
+    W, gx, xs0, yb, h = 0.082, 0.026, 0.025, 0.21, 0.6
     for k, (t1, t2, a, rng) in enumerate(panels):
         x = xs0 + k * (W + gx)
         ax = fig.add_axes([x, yb, W, h])
@@ -279,11 +278,11 @@ def main_bw(i=1, out="fig_a04b_left_lung_bw"):
         for sp in ax.spines.values(): sp.set_color("#c9ced8"); sp.set_linewidth(0.6)
         fig.text(x + W / 2, yb + h + 0.045, t1, ha="center", fontsize=11.5, fontweight="bold", color=INKc)
         fig.text(x + W / 2, yb + h + 0.018, t2, ha="center", fontsize=9.5, color=SOFT)
-        if k >= 3 or k == 1:
+        if k >= 1:
             fig.add_artist(FancyArrowPatch((x - gx + 0.003, yb + h / 2), (x - 0.003, yb + h / 2), transform=fig.transFigure,
                                            arrowstyle="-|>", mutation_scale=13, lw=1.4, color="#8a93a6"))
     # 1,280 numbers, grouped by preferred organ
-    x = xs0 + 7 * (W + gx) + 0.01
+    x = xs0 + 6 * (W + gx) + 0.01
     fig.add_artist(FancyArrowPatch((x - gx - 0.007, yb + h / 2), (x - 0.003, yb + h / 2), transform=fig.transFigure,
                                    arrowstyle="-|>", mutation_scale=13, lw=1.4, color="#8a93a6"))
     side = 0.12
@@ -314,9 +313,8 @@ def main_bw(i=1, out="fig_a04b_left_lung_bw"):
         y = yb - 0.045
         fig.add_artist(plt.Line2D([xl, xl, xr, xr], [y + 0.018, y, y, y + 0.018], transform=fig.transFigure, color=col, lw=2))
         fig.text((xl + xr) / 2, y - 0.04, text, ha="center", va="center", fontsize=11, color=col, fontweight="bold")
-    bracket(xs0 + (W + gx), xs0 + (W + gx) + W, "The team's\nhand-made method", "#9b5d2e")
-    bracket(xs0 + 2 * (W + gx), xs0 + 6 * (W + gx) + W, "Borrowed: learned from 1.2 million everyday photos, kept frozen", "#3d5a98")
-    bracket(x, xa + 0.13, "Trained on the team's board pictures", "#2a9d8f")
+    bracket(xs0 + (W + gx), x + side, "Borrowed: learned from 1.2 million everyday photos, kept frozen", "#3d5a98")
+    bracket(xa - 0.005, xa + 0.13, "Trained on the team's\nboard pictures", "#2a9d8f")
     fig.text(0.025, 0.025, "Deep filters shown respond more to the %s than to the other four organs. 1,280 numbers: each scaled to its largest value over the five organs "
              "and sorted by the organ that turns it on most (36 x 36 grid).\nSession 5 photo %s; this session was never used in training." % (name.lower(), photo),
              fontsize=9, color=SOFT)
