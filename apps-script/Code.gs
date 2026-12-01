@@ -14,7 +14,8 @@
  * other rows (including one Sensors row per second) are appended. The full upload at the end tidies everything.
  */
 
-var TABS = ['Roster', 'Sessions', 'Placements', 'Trials', 'Breaths', 'Answers', 'Reading', 'Prep', 'Events', 'Sensors', 'Usability', 'Recorder'];
+var TABS = ['Roster', 'Sessions', 'Placements', 'Trials', 'Breaths', 'Answers', 'Reading', 'Prep', 'Events', 'Sensors', 'Usability', 'Recorder', 'Belt'];
+/* Belt: one row per part of the breathing-belt test (belt/ page on the laptop), keyed by its session_id (BT-...) */
 /* Recorder: one row per student from the recorder's phone page (recorder/), keyed by its own session_id (REC-...) */
 var PHOTO_FOLDER = 'Anatomy Station board photos';
 
