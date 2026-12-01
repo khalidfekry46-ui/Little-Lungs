@@ -23,7 +23,7 @@ fig = plt.figure(figsize=(14, 5.6)); ax = fig.add_axes([0.02, 0.14, 0.96, 0.72])
 fig.text(0.02, 0.965, "The camera AI improved as photo sessions were added", fontsize=18, fontweight="bold", color=INK, va="top")
 fig.text(0.02, 0.905, "Each step retrains the model with everything above it. Session 4 checked each step (validation); "
          "Session 5 was kept apart as the final test.", fontsize=11.5, color=SOFT, va="top")
-top, rh = 0.97, 0.13
+top, rh = 0.97, 0.105
 yb = top - 0.22 - 4 * rh - 0.08
 ax.add_patch(plt.Rectangle((0.625, yb), 0.15, top + 0.02 - yb, fc="#F2F7F5", ec="none", zorder=0))
 ax.add_patch(plt.Rectangle((0.785, yb), 0.15, top + 0.02 - yb, fc="#EEF3FB", ec="none", zorder=0))
