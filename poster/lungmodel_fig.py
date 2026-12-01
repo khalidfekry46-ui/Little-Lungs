@@ -101,20 +101,22 @@ for gx in (-0.18, 0, 0.18):
 bx.plot([KX + 0.38, 10.6], [0.55, 0.55], color=K, lw=2, zorder=3)
 bx.add_patch(Rectangle((10.6, 0.25), 2.0, 0.6, fc="#4D4D4D", ec=K, lw=1.2, zorder=2))   # strap end (not labelled)
 bx.plot([10.6, 10.6], [0.25, 0.85], color=K, lw=2.5, zorder=3)
-# rubber band: knob to a fixed point at the left end of the board
-ax_y = 0.75
-band = Path([(KX - 0.38, ax_y + 0.06), (1.35, ax_y + 0.06), (1.15, ax_y), (1.35, ax_y - 0.06), (KX - 0.38, ax_y - 0.06)],
-            [Path.MOVETO, Path.LINETO, Path.CURVE3, Path.CURVE3, Path.LINETO])
-bx.add_patch(PathPatch(band, fc="none", ec="#7A7A7A", lw=3.2, zorder=3))
-bx.add_patch(Rectangle((1.1, 0.45), 0.2, 0.55, fc="#BDBDBD", ec=K, lw=1, zorder=4))     # anchor post
+# rubber band: a loop from the slider to the left end of the board, in line with the cord, wrapped round the board's end
+ORANGE = "#E07B24"
+ax_y = 0.55
+band = Path([(KX - 0.38, ax_y + 0.07), (1.2, ax_y + 0.07), (1.05, ax_y + 0.07), (1.05, ax_y - 0.1), (1.05, -0.32), (1.05, -0.5), (1.2, -0.5),
+             (1.2, -0.36), (1.12, -0.36), (1.12, ax_y - 0.07), (1.2, ax_y - 0.07), (KX - 0.38, ax_y - 0.07)],
+            [Path.MOVETO, Path.LINETO, Path.CURVE3, Path.CURVE3, Path.LINETO, Path.CURVE3, Path.CURVE3,
+             Path.MOVETO, Path.LINETO, Path.LINETO, Path.LINETO, Path.LINETO])
+bx.add_patch(PathPatch(band, fc="none", ec=ORANGE, lw=3.4, capstyle="round", joinstyle="round", zorder=3))
 # motion arrows
 bx.add_artist(FancyArrowPatch((6.0, 1.45), (8.4, 1.45), arrowstyle="-|>", mutation_scale=20, lw=2.2, color=K))
 bx.text(7.2, 1.75, "belly expands: cord pulls the slider", ha="center", fontsize=12.5, color=INK)
-bx.add_artist(FancyArrowPatch((3.9, 1.45), (1.6, 1.45), arrowstyle="-|>", mutation_scale=20, lw=2.2, color="#7A7A7A"))
-bx.text(2.75, 1.75, "breath out: band pulls it back", ha="center", fontsize=12.5, color=SOFT)
+bx.add_artist(FancyArrowPatch((3.9, 1.45), (1.6, 1.45), arrowstyle="-|>", mutation_scale=20, lw=2.2, color=ORANGE))
+bx.text(2.75, 1.75, "breath out: band pulls it back", ha="center", fontsize=12.5, color=ORANGE)
 # labels
 for (x, y), (tx, ty), text in [((KX, -0.2), (6.9, -1.55), "Slider"), ((9.6, 0.55), (9.6, -1.0), "Cord"),
-                               ((3.4, ax_y - 0.08), (3.6, -1.55), "Rubber band (resets the slider)")]:
+                               ((3.0, ax_y - 0.07), (3.6, -1.55), "Rubber band (resets the slider)")]:
     bx.plot([x, tx], [y, ty + 0.22], color="#9AA3B5", lw=1.1, zorder=6)
     bx.text(tx, ty, text, fontsize=14, fontweight="bold", color=INK, ha="center", va="top")
 bx.text(6.5, -2.45, "The slider's position along its track becomes a voltage the Arduino reads 50 times a second.",
