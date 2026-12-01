@@ -14,7 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, "..", "training"))
 from common import read_session_zip, MNET_PATH, MNET_MEAN, MNET_STD
 
-ZIPS = sys.argv[1] if len(sys.argv) > 1 else "/home/claude/ll-data/zips"
+ZIPS = os.environ.get("LL_ZIPS", "/home/claude/ll-data/zips")
 OUT = os.path.join(HERE, "analysis")
 ORGANS = [("rlung", "right_lung", "Right lung"), ("llung", "left_lung", "Left lung"), ("heart", "heart", "Heart"),
           ("windpipe", "trachea", "Trachea"), ("diaphragm", "diaphragm", "Diaphragm")]
@@ -216,5 +216,118 @@ NAMES_SHORT = {"right_lung": "Right lung", "left_lung": "Left lung", "heart": "H
                "empty": "Empty", "flipped": "Flipped", "upside_down": "Upside down", "partial": "Partly out", "hand": "Hand"}
 
 
+def main_bw(i=1, out="fig_a04b_left_lung_bw"):
+    """Black-and-white version for one organ (default 1 = left lung): every step of the old 5-organ figure in one row."""
+    import cv2
+    from matplotlib.patches import FancyArrowPatch
+    ex = pick_examples()
+    S = tapped_session([t for t, _, _ in TAPS])
+    names = [o.name for o in S.get_outputs()]
+    m, s = np.float32(MNET_MEAN), np.float32(MNET_STD)
+    acts = {t: [] for t, _, _ in TAPS}; vecs = []
+    for _, img, _ in ex:
+        x = ((img.astype(np.float32) / 255 - m) / s).transpose(2, 0, 1)[None]
+        res = dict(zip(names, S.run(None, {"input": x})))
+        vecs.append(res[names[0]].reshape(-1))
+        for t, _, _ in TAPS: acts[t].append(res[t][0])
+    n = len(ex)
+    pads = [np.abs(img.astype(int) - 128).sum(2) < 3 for _, img, _ in ex]
+    name, img, photo = ex[i]
+    # same filter choices as the 5-organ figure
+    B3 = np.stack(acts["342"])
+    pad56 = [cv2.resize(p.astype(np.uint8), (56, 56), interpolation=cv2.INTER_NEAREST) > 0 for p in pads]
+    inside = np.stack([B3[k][:, ~pad56[k]].mean(1) for k in range(n)])
+    outside = np.stack([B3[k][:, pad56[k]].mean(1) if pad56[k].any() else np.zeros(B3.shape[1]) for k in range(n)])
+    f3 = int(np.argmax((inside - outside).min(0)))
+    def specific(t):
+        M = np.stack(acts[t]).mean(axis=(2, 3))
+        sc = (M[i] - np.delete(M, i, 0).max(0)) / (M.max(0) + 1e-6) * (M[i] > np.percentile(M, 50))
+        return int(np.argmax(sc))
+    f10, fl = specific("406"), specific("463")
+    V = np.clip(np.stack(vecs), 0, None); R = V / (V.max(0) + 1e-6)
+    pref = R.argmax(0); strength = R.max(0) - np.sort(R, 0)[-2]
+    order = np.lexsort((-strength, pref)); own = int((pref == i).sum())
+    probs, _ = head_probs(vecs[i])
+
+    ys, xs = np.where(~pads[i]); y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+    def crop(a):
+        k = a.shape[0] / 224
+        return a[int(y0 * k):int(np.ceil(y1 * k)), int(x0 * k):int(np.ceil(x1 * k))]
+    E = crop(edges(img)); L1 = np.stack(acts["317"])[i]
+    pc = crop(img)
+    panels = [
+        ("Camera picture", "zone in colour", pc, None),
+        ("Hand-made edges", "brightness change", E, (0, np.percentile(E, 99.5))),
+        ("Layer 1: edges", "filter %d of 32" % EDGE_F, crop(L1[EDGE_F]), tuple(np.percentile(crop(L1[EDGE_F]), [0.5, 99.5]))),
+        ("Layer 1: colour", "filter 30 of 32", crop(L1[30]), tuple(np.percentile(crop(L1[30]), [0.5, 99.5]))),
+        ("Block 3: textures", "filter %d of 144" % f3, crop(acts["342"][i][f3]), (0, np.percentile(crop(acts["342"][i][f3]), 99.5))),
+        ("Block 10: parts", "filter %d of 384" % f10, crop(acts["406"][i][f10]), (0, np.stack(acts["406"])[:, f10].max())),
+        ("Last layer: organ", "filter %d of 1,280" % fl, crop(acts["463"][i][fl]), (0, np.stack(acts["463"])[:, fl].max())),
+    ]
+    INKc, SOFT = "#1d2433", "#5a6478"
+    fig = plt.figure(figsize=(16, 7.4))
+    fig.text(0.025, 0.955, "What the camera AI sees in the %s" % name.lower(), fontsize=20, fontweight="bold", color=INKc)
+    fig.text(0.025, 0.912, "One real picture from the unseen test session. White = strong response, black = none. "
+             "Early steps find edges and colours; deeper steps respond to the organ itself.", fontsize=12.5, color=SOFT)
+    W, gx, xs0, yb, h = 0.072, 0.02, 0.025, 0.21, 0.6
+    for k, (t1, t2, a, rng) in enumerate(panels):
+        x = xs0 + k * (W + gx)
+        ax = fig.add_axes([x, yb, W, h])
+        if rng is None: ax.imshow(a)
+        else: ax.imshow(a, cmap="gray", vmin=rng[0], vmax=rng[1], interpolation="nearest")
+        ax.set_xticks([]); ax.set_yticks([]); ax.set_aspect("auto")
+        for sp in ax.spines.values(): sp.set_color("#c9ced8"); sp.set_linewidth(0.6)
+        fig.text(x + W / 2, yb + h + 0.045, t1, ha="center", fontsize=11.5, fontweight="bold", color=INKc)
+        fig.text(x + W / 2, yb + h + 0.018, t2, ha="center", fontsize=9.5, color=SOFT)
+        if k >= 3 or k == 1:
+            fig.add_artist(FancyArrowPatch((x - gx + 0.003, yb + h / 2), (x - 0.003, yb + h / 2), transform=fig.transFigure,
+                                           arrowstyle="-|>", mutation_scale=13, lw=1.4, color="#8a93a6"))
+    # 1,280 numbers, grouped by preferred organ
+    x = xs0 + 7 * (W + gx) + 0.01
+    fig.add_artist(FancyArrowPatch((x - gx - 0.007, yb + h / 2), (x - 0.003, yb + h / 2), transform=fig.transFigure,
+                                   arrowstyle="-|>", mutation_scale=13, lw=1.4, color="#8a93a6"))
+    side = 0.12
+    ax = fig.add_axes([x, yb + h / 2 - side * 16 / 7.4 / 2, side, side * 16 / 7.4])
+    grid = np.concatenate([R[i][order], np.full(36 * 36 - R.shape[1], np.nan)]).reshape(36, 36)
+    cm = plt.get_cmap("gray").copy(); cm.set_bad("white")
+    ax.imshow(grid, cmap=cm, vmin=0, vmax=1, interpolation="nearest"); ax.set_xticks([]); ax.set_yticks([])
+    for sp in ax.spines.values(): sp.set_color("#c9ced8"); sp.set_linewidth(0.6)
+    start = int((pref < i).sum())
+    r0, r1 = start / 36, (start + own) / 36
+    ax.annotate("", xy=(-0.04, r0 * 36 - 0.5), xytext=(-0.04, (r1 * 36) - 0.5), xycoords=("axes fraction", "data"),
+                arrowprops=dict(arrowstyle="-", lw=3, color="#2a9d8f"))
+    fig.text(x + side / 2, yb + h + 0.045, "1,280 numbers", ha="center", fontsize=11.5, fontweight="bold", color=INKc)
+    fig.text(x + side / 2, yb + h + 0.018, "white band = %s numbers" % name.lower(), ha="center", fontsize=9.5, color=SOFT)
+    # answer
+    xa = x + side + 0.035
+    fig.add_artist(FancyArrowPatch((xa - 0.03, yb + h / 2), (xa - 0.005, yb + h / 2), transform=fig.transFigure,
+                                   arrowstyle="-|>", mutation_scale=13, lw=1.4, color="#8a93a6"))
+    top = sorted(probs.items(), key=lambda kv: -kv[1])[:3]
+    fig.text(xa + 0.06, yb + h + 0.045, "The AI's answer", ha="center", fontsize=11.5, fontweight="bold", color=INKc)
+    for k, (c, p) in enumerate(top):
+        yy = yb + h / 2 + 0.06 - k * 0.07
+        fig.text(xa, yy, NAMES_SHORT.get(c, c), fontsize=12 if k == 0 else 10.5, color=INKc if k == 0 else SOFT,
+                 fontweight="bold" if k == 0 else "normal", va="center")
+        fig.text(xa + 0.125, yy, ">99.9%" if p > 0.999 else ("%.1f%%" % (100 * p)) if p >= 0.001 else "<0.1%", fontsize=12 if k == 0 else 10.5,
+                 color="#2a9d8f" if k == 0 else SOFT, fontweight="bold" if k == 0 else "normal", va="center", ha="right")
+    def bracket(xl, xr, text, col):
+        y = yb - 0.045
+        fig.add_artist(plt.Line2D([xl, xl, xr, xr], [y + 0.018, y, y, y + 0.018], transform=fig.transFigure, color=col, lw=2))
+        fig.text((xl + xr) / 2, y - 0.04, text, ha="center", va="center", fontsize=11, color=col, fontweight="bold")
+    bracket(xs0 + (W + gx), xs0 + (W + gx) + W, "The team's\nhand-made method", "#9b5d2e")
+    bracket(xs0 + 2 * (W + gx), xs0 + 6 * (W + gx) + W, "Borrowed: learned from 1.2 million everyday photos, kept frozen", "#3d5a98")
+    bracket(x, xa + 0.13, "Trained on the team's board pictures", "#2a9d8f")
+    fig.text(0.025, 0.025, "Deep filters shown respond more to the %s than to the other four organs. 1,280 numbers: each scaled to its largest value over the five organs "
+             "and sorted by the organ that turns it on most (36 x 36 grid).\nSession 5 photo %s; this session was never used in training." % (name.lower(), photo),
+             fontsize=9, color=SOFT)
+    for ext in ("png", "pdf"):
+        fig.savefig(os.path.join(OUT, f"{out}.{ext}"), dpi=300, facecolor="white")
+    plt.close(fig)
+    print(out, photo, "filters", EDGE_F, f3, f10, fl, "own numbers", own, "top", [(c, round(float(p), 4)) for c, p in top])
+
+
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) > 1 and sys.argv[1] == "bw":
+        main_bw()
+    else:
+        main()
