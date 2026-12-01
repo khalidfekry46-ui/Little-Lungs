@@ -32,7 +32,10 @@
   .pacer { width: 210px; height: 210px; margin: 0 auto; position: relative; display: grid; place-items: center; }
   .pacer .ring { position: absolute; inset: 0; border-radius: 50%; border: 2px dashed var(--line); }
   .pacer .dot { width: 70px; height: 70px; border-radius: 50%; background: var(--blue-bg); border: 3px solid var(--blue); transition: width .12s linear, height .12s linear; }
-  .pacer .word { position: absolute; font-weight: 800; font-size: 22px; }
+  .pacer .dot.chest { background: var(--amber-bg); border-color: var(--amber); }
+  .pacer .word { position: absolute; font-weight: 800; font-size: 22px; text-align: center; line-height: 1.1; }
+  select.obs { width: auto; padding: 4px 6px; font-size: 13.5px; }
+  .ok-t { color: var(--green); font-weight: 700; } .bad-t { color: var(--red); font-weight: 700; }
   .phase { font-size: 20px; font-weight: 800; margin: 0; }
   .big { font-size: 40px; font-weight: 800; line-height: 1; }
   canvas { width: 100%; height: 220px; display: block; border-radius: 10px; background: var(--card); border: 1px solid var(--line); }
@@ -60,7 +63,7 @@
         <button class="btn" id="demoBtn" type="button" title="A pretend signal for practice. Sessions made with it are marked demo and never count.">Demo signal</button>
       </div>
       <p class="muted">Use Chrome or Edge on the laptop. Plug in the Arduino, close the Arduino Serial Monitor, then tap Connect and choose its port (115200 baud, lines "raw,percent").</p>
-      <label class="f"><span>Belt position</span><select id="pos"><option value="abdomen">Abdomen (around the belly button)</option><option value="chest">Chest (under the armpits)</option></select></label>
+      <p class="muted">The belt goes around the belly, over the belly button. A belly (diaphragmatic) breath moves the slider; a chest breath hardly moves it.</p>
       <p class="muted" id="live">No signal yet.</p>
     </div>
     <div class="card"><h2>2. Student</h2>
@@ -70,7 +73,7 @@
       <label class="f"><span>Has the student studied the respiratory system before?</span><select id="prior"><option value="">Choose</option><option value="yes">Yes</option><option value="no">No</option></select></label>
       <label class="f"><span>Operator</span><input type="text" id="op" autocomplete="off"></label>
       <div class="row"><button class="btn primary" id="startBtn" type="button" disabled>Start the test (3 minutes)</button><button class="btn" id="stopBtn" type="button" disabled>Stop</button></div>
-      <p class="muted">Fit the belt snugly over a light shirt, student seated and still, back straight, hands on the knees.</p>
+      <p class="muted">Fit the belt snugly over a light shirt, student seated and still, back straight, hands on the knees. Before Start, let the student try two belly breaths and two chest breaths so they know the difference.</p>
     </div>
     <div class="card"><h2>Cloud (once)</h2>
       <label class="f"><span>Cloud link (the same as the tablet)</span><input type="url" id="url" placeholder="https://script.google.com/macros/s/.../exec"></label>
@@ -84,41 +87,65 @@
         <div class="pacer"><div class="ring"></div><div class="dot" id="dot"></div><div class="word" id="word"></div></div>
         <div>
           <p class="phase" id="phase">Ready</p>
-          <p class="muted" id="phaseInfo">The test has five parts: settle, slow, normal and fast paced breathing, then a short breath hold. Follow the circle: breathe in while it grows, out while it shrinks.</p>
-          <div class="stats"><div><span>Breaths counted</span><b id="count">0</b></div><div><span>Expected</span><b id="expect">-</b></div><div><span>Time left</span><b id="left">-</b></div></div>
+          <p class="muted" id="phaseInfo">The test has five parts: settle, a short breath hold, 3 practice belly breaths, 12 breaths that are each belly or chest, then 40 seconds of paced belly breathing. Follow the circle: breathe in while it grows, out while it shrinks.</p>
+          <div class="stats"><div><span id="countLbl">Breath</span><b id="count">-</b></div><div><span id="expectLbl">Of</span><b id="expect">-</b></div><div><span>Time left</span><b id="left">-</b></div></div>
+          <div class="note" id="warn" hidden></div>
         </div>
       </div>
     </div>
     <div class="card"><h2>Belt signal (last 20 s)</h2><canvas id="wave" width="1600" height="440"></canvas>
-      <p class="muted">Dots mark each counted breath. The signal is the slider position, 0-100% of its travel.</p></div>
+      <p class="muted">The signal is the slider position, 0-100% of its travel. Only changes during a breath are used, so it does not matter where the slider rests. Dots mark breaths counted in the last part.</p></div>
     <div class="card" id="resultCard" hidden><h2>Result</h2><div id="result"></div></div>
     <div class="card"><h2>Sessions on this laptop</h2><div id="list"></div>
       <div class="row" style="margin-top:10px"><button class="btn" id="csvAll" type="button">Download all results (CSV)</button><button class="btn" id="sendAll" type="button">Send unsent to the Sheet</button></div></div>
   </div>
 </main>
 <script>
-/* Little Lungs breathing belt test (one belt, Arduino Uno + laptop).
-   The student follows an on-screen pacer through five parts; the belt's breaths are counted and compared with
-   the number the pacer asked for. Everything is kept on this laptop (results + raw signal) and the summary goes to
-   the "Belt" tab of the project's Google Sheet. */
-const PROTOCOL = [
-  { id: 'settle', name: 'Settle: breathe normally', s: 20, inS: 0, outS: 0, expected: null, info: 'Breathe normally, no circle to follow. This part sets the size of a normal breath.' },
-  { id: 'slow', name: 'Slow: 6 breaths a minute', s: 60, inS: 5, outS: 5, expected: 6, info: 'Breathe in for 5 seconds while the circle grows, out for 5 seconds while it shrinks.' },
-  { id: 'normal', name: 'Normal: 12 breaths a minute', s: 60, inS: 2.5, outS: 2.5, expected: 12, info: 'Breathe in for 2.5 seconds, out for 2.5 seconds.' },
-  { id: 'fast', name: 'Fast: 20 breaths a minute', s: 30, inS: 1.5, outS: 1.5, expected: 10, info: 'Breathe in for 1.5 seconds, out for 1.5 seconds.' },
-  { id: 'hold', name: 'Hold your breath', s: 10, inS: 0, outS: 0, expected: 0, info: 'Take a normal breath in, then hold it until the time runs out. No breaths should be counted.' }
-];
+/* Little Lungs breathing belt test (one belt around the belly, Arduino Uno + laptop).
+   A belly (diaphragmatic) breath pushes the belly out and moves the belt's slider; a chest breath hardly moves it.
+   So the page labels each breath "belly" when the slider moves enough and "chest" when it does not.
+   "Enough" is set per student, from their own 3 practice belly breaths, because the slider's resting place and the
+   size of a breath change every time the belt is put on. Only the change during a breath is used, never the slider's
+   absolute position.
+   The student is told before each of 12 breaths (6 belly, 6 chest, shuffled) which kind to do; an observer confirms
+   what the student really did. Label accuracy = belt labels that match what the student did.
+   Everything stays on this laptop (results + raw signal) and one row per breath goes to the "Belt" tab of the Sheet. */
 const HZ = 50;
+const READY = 1.5, IN_S = 3, OUT_S = 3;          /* each cued breath: 1.5 s to read the cue, 3 s in, 3 s out */
+const LAG = 0.8;                                  /* the belly keeps moving a little after the circle stops growing */
+const SHARE = 0.4;                                /* a belly breath must move the slider at least 40% of the practice size */
+function shuffledCues() {                         /* 6 belly + 6 chest, never 3 of the same kind in a row */
+  for (;;) {
+    const a = [...Array(6).fill('belly'), ...Array(6).fill('chest')];
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    if (!a.some((c, i) => i > 1 && c === a[i - 1] && c === a[i - 2])) return a;
+  }
+}
+function makeProtocol() {
+  const P = [
+    { id: 'settle', name: 'Settle: breathe normally', s: 15, info: 'Breathe normally, no circle to follow. The page checks where the slider sits.' },
+    { id: 'hold', name: 'Hold your breath', s: 8, info: 'Take a normal breath in, then hold still until the time runs out. This measures how much the slider wobbles when nothing happens.' },
+    { id: 'calib', name: 'Practice: 3 belly breaths', cues: ['belly', 'belly', 'belly'], info: 'Breathe in deeply into your belly while the circle grows, out while it shrinks. Keep your chest still.' },
+    { id: 'label', name: '12 breaths: belly or chest', cues: shuffledCues(), info: 'Before each breath the circle says Belly or Chest. Do that kind of breath.' },
+    { id: 'rate', name: 'Belly breathing: 12 a minute', s: 40, inS: 2.5, outS: 2.5, expected: 8, info: 'Belly breaths in time with the circle: in for 2.5 seconds, out for 2.5 seconds.' }
+  ];
+  P.forEach(p => { if (p.cues) Object.assign(p, { ready: READY, inS: IN_S, outS: OUT_S, s: p.cues.length * (READY + IN_S + OUT_S) }); });
+  return P;
+}
+const CUE_TEXT = {
+  belly: 'Belly breath: push your belly out as you breathe in. Keep your chest still.',
+  chest: 'Chest breath: lift your chest as you breathe in. Keep your belly still.'
+};
 const $ = id => document.getElementById(id);
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { alert('Could not save on this laptop: ' + e.message); } };
-let cfg = load('ll-belt-cfg', { url: '', key: '', pos: 'abdomen', op: '' });
-let sessions = load('ll-belt-sessions', []);
+let cfg = load('ll-belt-cfg', { url: '', key: '', op: '' });
+let sessions = load('ll-belt-sessions', []).filter(s => s.breaths);   /* sessions from the old counting-only version are dropped */
 ['url', 'key'].forEach(k => $(k).value = cfg[k] || '');
-$('pos').value = cfg.pos || 'abdomen'; $('op').value = cfg.op || '';
+$('op').value = cfg.op || '';
 
 /* ---------------- Signal source ---------------- */
-let buf = [];            /* {t (ms since start of source), v (% of travel)} for the live view */
+let buf = [];            /* {t (performance.now ms), v (% of slider travel)} for the live view */
 let source = null;       /* 'arduino' | 'demo' */
 let lastSample = 0;
 function onSample(v) {
@@ -127,7 +154,7 @@ function onSample(v) {
   buf.push({ t, v });
   if (buf.length > HZ * 25) buf.splice(0, buf.length - HZ * 25);
   if (run) run.add(t, v);
-  $('live').textContent = `Signal: ${v.toFixed(1)}% of travel (${source === 'demo' ? 'demo signal' : 'Arduino'})`;
+  $('live').textContent = `Signal: ${v.toFixed(1)}% of the slider's travel (${source === 'demo' ? 'demo signal' : 'Arduino'})`;
 }
 setInterval(() => { const ok = source && performance.now() - lastSample < 1000; $('conn').textContent = ok ? (source === 'demo' ? 'Demo signal' : 'Belt connected') : 'Belt not connected'; $('conn').className = 'pill ' + (ok ? 'ok' : 'bad'); $('startBtn').disabled = !ok || !!run; }, 300);
 
@@ -161,23 +188,27 @@ let demoTimer = null;
 function stopDemo() { clearInterval(demoTimer); demoTimer = null; }
 $('demoBtn').onclick = () => {
   source = 'demo'; stopDemo();
-  let ph = 0, last = performance.now();
+  let ph = 0, last = performance.now(), base = 48 + Math.random() * 6, v = base, size = { belly: 8, chest: 0.4 }, lastBreath = -1;
   demoTimer = setInterval(() => {
     const now = performance.now(), dt = (now - last) / 1000; last = now;
-    /* follows the pacer when one is showing, otherwise about 14 breaths a minute; holds still during the hold */
-    const p = run && run.pacer;
-    let f = 14 / 60;
-    if (p && p.inS) f = 1 / (p.inS + p.outS);
-    if (!(p && p.id === 'hold')) ph += 2 * Math.PI * f * dt;
-    onSample(50 + 9 * Math.sin(ph) + (Math.random() - .5) * 1.2);
+    /* follows the circle: belly breaths move the slider about 6-10%, chest breaths almost nothing, the hold nothing */
+    const st = run && run.state;
+    let target;
+    if (st && st.k != null && st.stage !== 'hold' && st.stage !== 'free') {
+      if (st.i !== lastBreath) { lastBreath = st.i; size = { belly: 6 + Math.random() * 4, chest: Math.random() * 1.2 }; }
+      target = base + (size[st.cue || 'belly']) * st.k;
+    } else if (st && st.stage === 'hold') target = v;
+    else { ph += 2 * Math.PI * (14 / 60) * dt; target = base + 3 * (1 - Math.cos(ph)) / 2; }
+    v += (target - v) * Math.min(1, dt * 4);
+    base += (Math.random() - .5) * 0.02;
+    onSample(v + (Math.random() - .5) * 0.6);
   }, 1000 / HZ);
 };
 
-/* ---------------- Breath counting ----------------
-   Smooth the signal (moving average, 0.4 s), then count full cycles with hysteresis: a peak counts only after the
-   signal has risen at least h above the last trough and fallen h below the peak. h comes from the student's own
-   normal breaths in the settle part (30% of their typical breath size, at least 0.5% of the slider travel), so
-   slider noise and small movements are not counted. Each peak is one breath, whichever way the slider moves. */
+/* ---------------- Signal tools ---------------- */
+function smoother(n) { const q = []; let s = 0; return v => { q.push(v); s += v; if (q.length > n) s -= q.shift(); return s / q.length; }; }
+/* Breath counter (paced belly part only): a peak counts once the signal has risen h above the last trough and
+   fallen h below the peak, so slider wobble is not counted. Works whichever way the slider moves. */
 function makeCounter(h) {
   let mode = 'min', ext = null, extT = 0;
   return {
@@ -195,64 +226,119 @@ function makeCounter(h) {
     }
   };
 }
-function smoother(n) { const q = []; let s = 0; return v => { q.push(v); s += v; if (q.length > n) s -= q.shift(); return s / q.length; }; }
+/* The biggest rise and the biggest fall of the smoothed signal between times a and b (seconds).
+   Using only the change inside the breath ignores where the slider happened to sit. */
+function moves(raw, a, b) {
+  let lo = Infinity, hi = -Infinity, up = 0, down = 0, n = 0;
+  for (const r of raw) {
+    if (r[0] < a) continue;
+    if (r[0] > b) break;
+    const s = r[2]; n++;
+    lo = Math.min(lo, s); hi = Math.max(hi, s);
+    up = Math.max(up, s - lo); down = Math.max(down, hi - s);
+  }
+  return n > HZ * (b - a) * 0.5 ? { up, down } : null;     /* null if the signal dropped out */
+}
+const median = a => { const s = [...a].sort((x, y) => x - y); return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : null; };
+const r2 = x => x == null ? null : +x.toFixed(2);
+function pacerAt(P, el) {
+  if (P.cues) {
+    const per = P.ready + P.inS + P.outS, i = Math.min(P.cues.length - 1, Math.floor(el / per)), c = el - i * per, cue = P.cues[i];
+    if (c < P.ready) return { i, cue, stage: 'ready', k: 0 };
+    const d = c - P.ready;
+    return { i, cue, stage: d < P.inS ? 'in' : 'out', k: d < P.inS ? d / P.inS : Math.max(0, 1 - (d - P.inS) / P.outS) };
+  }
+  if (P.inS) { const c = el % (P.inS + P.outS), i = Math.floor(el / (P.inS + P.outS)); return { i, cue: 'belly', stage: c < P.inS ? 'in' : 'out', k: c < P.inS ? c / P.inS : 1 - (c - P.inS) / P.outS }; }
+  return { stage: P.id === 'hold' ? 'hold' : 'free', k: null };
+}
 
 /* ---------------- One test run ---------------- */
 let run = null;
 function newRun() {
-  const r = {
+  return {
     id: 'BT-' + Date.now().toString(36).toUpperCase().slice(-6),
-    started: new Date().toISOString(), t0: performance.now(), raw: [], phaseIx: -1, phases: [], peaks: [], pacer: null,
-    smooth: smoother(Math.round(0.4 * HZ)), counter: makeCounter(0.5), demo: source === 'demo',
+    started: new Date().toISOString(), t0: performance.now(), raw: [], P: makeProtocol(), phaseIx: -1, phases: [], peaks: [], state: null,
+    smooth: smoother(Math.round(0.3 * HZ)), counter: null, demo: source === 'demo', cal: null,
     add(t, v) {
       const s = this.smooth(v);
       const ts = (t - this.t0) / 1000;
-      this.raw.push([+ts.toFixed(3), +v.toFixed(2), +s.toFixed(2), this.phaseIx >= 0 ? PROTOCOL[this.phaseIx].id : '']);
-      const pk = this.counter.push(ts, s);
-      if (pk && this.phaseIx >= 0) { const ph = this.phases[this.phaseIx]; ph.count++; ph.peaks.push(pk); this.peaks.push(pk); $('count').textContent = ph.count; }
+      const id = this.phaseIx >= 0 ? this.P[this.phaseIx].id : '';
+      this.raw.push([+ts.toFixed(3), +v.toFixed(2), +s.toFixed(2), id]);
+      if (id === 'rate' && this.counter) {
+        const pk = this.counter.push(ts, s);
+        if (pk) { const ph = this.phases[this.phaseIx]; ph.count++; this.peaks.push(pk); $('count').textContent = ph.count; }
+      }
     }
   };
-  return r;
+}
+/* Calibration from the hold (wobble) and the 3 practice belly breaths (size and direction of a belly breath) */
+function calibrate(r) {
+  const hold = r.phases.find(p => p && p.id === 'hold'), cal = r.phases.find(p => p && p.id === 'calib');
+  let noise = 0;
+  if (hold) [[2, 5], [5, 8]].forEach(([a, b]) => { const m = moves(r.raw, hold.tStart + a, hold.tStart + b); if (m) noise = Math.max(noise, m.up, m.down); });
+  const ms = [];
+  if (cal) cal.cues.forEach((c, i) => { const a = cal.tStart + i * cal.per + cal.ready; const m = moves(r.raw, a - 0.3, a + cal.inS + LAG); if (m) ms.push(m); });
+  if (!ms.length) return null;
+  const up = median(ms.map(m => m.up)), down = median(ms.map(m => m.down));
+  const dir = up >= down ? 1 : -1, size = Math.max(up, down);
+  const threshold = Math.max(SHARE * size, 2 * noise, 0.5);
+  const settle = r.raw.filter(x => x[3] === 'settle').map(x => x[2]);
+  const rest = settle.length ? settle.reduce((a, b) => a + b, 0) / settle.length : null;
+  return { noise: r2(noise), size: r2(size), dir, threshold: r2(threshold), rest: r2(rest), ok: size >= Math.max(3 * noise, 1.5) && size >= threshold * 1.5 };
 }
 async function startTest() {
   if (!$('sid').value.trim()) { alert('Type the student ID first.'); return; }
-  cfg.pos = $('pos').value; cfg.op = $('op').value.trim(); store('ll-belt-cfg', cfg);
+  cfg.op = $('op').value.trim(); store('ll-belt-cfg', cfg);
   run = newRun();
-  $('stopBtn').disabled = false; $('resultCard').hidden = true;
-  for (let i = 0; i < PROTOCOL.length && run && !run.stopped; i++) await runPhase(i);
+  $('stopBtn').disabled = false; $('resultCard').hidden = true; $('warn').hidden = true;
+  for (let i = 0; i < run.P.length && run && !run.stopped; i++) await runPhase(i);
   if (!run) return;
   finishTest(run.stopped ? 'stopped' : 'completed');
 }
+function warn(text) { $('warn').hidden = !text; $('warn').textContent = text || ''; }
 function runPhase(i) {
   return new Promise(resolve => {
-    const P = PROTOCOL[i];
-    run.phaseIx = i; run.pacer = P;
-    if (i === 1) {
-      /* threshold from the settle part: 30% of the student's typical breath size (peak to trough, 10th-90th percentile) */
-      const s = run.raw.filter(r => r[3] === 'settle').map(r => r[2]).sort((a, b) => a - b);
-      const span = s.length > HZ * 5 ? s[Math.floor(s.length * .9)] - s[Math.floor(s.length * .1)] : 0;
-      run.counter.h = Math.max(0.5, 0.3 * span);
-      run.settleSpan = +span.toFixed(2);
+    const P = run.P[i];
+    run.phaseIx = i;
+    if (P.id === 'hold') {
+      const rest = run.raw.filter(x => x[3] === 'settle').map(x => x[2]);
+      const m = rest.length ? rest.reduce((a, b) => a + b, 0) / rest.length : 50;
+      if (m < 8 || m > 92) warn(`The slider is resting near its end (${m.toFixed(0)}%), so a big breath may hit the stop. Stop, refit the belt so the slider rests nearer the middle, and start again.`);
     }
-    const ph = { id: P.id, name: P.name, s: P.s, expected: P.expected, count: 0, peaks: [], tStart: (performance.now() - run.t0) / 1000 };
+    if (P.id === 'label') {
+      run.cal = calibrate(run);
+      if (!run.cal || !run.cal.ok) warn('The practice belly breaths hardly moved the slider. Stop, tighten the belt a little, and start again.');
+    }
+    if (P.id === 'rate') {
+      const c = run.cal || { size: 2, noise: 0 };
+      run.counter = makeCounter(Math.max(0.5, 0.3 * c.size, 2 * c.noise));
+    }
+    const ph = { id: P.id, name: P.name, s: P.s, cues: P.cues, ready: P.ready, inS: P.inS, outS: P.outS, per: P.cues ? P.ready + P.inS + P.outS : null,
+      expected: P.expected ?? null, count: 0, tStart: (performance.now() - run.t0) / 1000 };
     run.phases[i] = ph;
-    $('phase').textContent = `${i + 1} of ${PROTOCOL.length}. ${P.name}`; $('phaseInfo').textContent = P.info;
-    $('count').textContent = '0'; $('expect').textContent = P.expected == null ? '-' : P.expected;
+    $('phase').textContent = `${i + 1} of ${run.P.length}. ${P.name}`; $('phaseInfo').textContent = P.info;
+    const counting = P.id === 'rate';
+    $('countLbl').textContent = counting ? 'Breaths counted' : 'Breath'; $('expectLbl').textContent = counting ? 'Expected' : 'Of';
+    $('count').textContent = counting ? '0' : '-'; $('expect').textContent = counting ? P.expected : P.cues ? P.cues.length : '-';
     const t0 = performance.now();
+    let shown = -1;
     const tick = setInterval(() => {
       const el = (performance.now() - t0) / 1000;
       const left = Math.max(0, P.s - el);
       $('left').textContent = Math.ceil(left) + ' s';
-      /* pacer circle: grows while breathing in, shrinks while breathing out */
+      const st = run ? (run.state = pacerAt(P, el)) : pacerAt(P, el);
       let size = 70, word = '';
-      if (P.inS) {
-        const c = el % (P.inS + P.outS);
-        const k = c < P.inS ? c / P.inS : 1 - (c - P.inS) / P.outS;
-        size = 70 + 130 * k; word = c < P.inS ? 'In' : 'Out';
-      } else if (P.id === 'hold') { size = 200; word = 'Hold'; }
-      else word = 'Normal';
-      $('dot').style.width = $('dot').style.height = size + 'px'; $('word').textContent = word;
-      if (left <= 0 || !run || run.stopped) { clearInterval(tick); if (run) { ph.tEnd = (performance.now() - run.t0) / 1000; } resolve(); }
+      if (st.stage === 'free') word = 'Normal';
+      else if (st.stage === 'hold') { size = 200; word = 'Hold'; }
+      else {
+        size = 70 + 130 * st.k;
+        const kind = st.cue === 'chest' ? 'Chest' : 'Belly';
+        word = st.stage === 'ready' ? kind : P.cues ? `${kind}\n${st.stage === 'in' ? 'in' : 'out'}` : st.stage === 'in' ? 'In' : 'Out';
+      }
+      $('dot').classList.toggle('chest', st.cue === 'chest');
+      $('dot').style.width = $('dot').style.height = size + 'px'; $('word').innerText = word;
+      if (P.cues && st.i !== shown) { shown = st.i; $('count').textContent = st.i + 1; $('phaseInfo').textContent = CUE_TEXT[st.cue]; }
+      if (left <= 0 || !run || run.stopped) { clearInterval(tick); if (run) { ph.tEnd = (performance.now() - run.t0) / 1000; run.state = null; } resolve(); }
     }, 50);
   });
 }
@@ -261,63 +347,118 @@ $('stopBtn').onclick = () => { if (run) run.stopped = true; };
 
 function finishTest(status) {
   const r = run; run = null;
-  $('stopBtn').disabled = true; $('phase').textContent = status === 'completed' ? 'Done' : 'Stopped'; $('word').textContent = ''; $('left').textContent = '-';
-  const paced = r.phases.filter(p => p && p.expected > 0);
+  $('stopBtn').disabled = true; $('phase').textContent = status === 'completed' ? 'Done' : 'Stopped'; $('phaseInfo').textContent = 'The result is below. Check the Observer saw column, then fit the belt on the next student.'; $('word').textContent = ''; $('left').textContent = '-';
+  $('dot').classList.remove('chest'); $('dot').style.width = $('dot').style.height = '70px';
+  const cal = r.cal || calibrate(r);
+  /* each of the 12 breaths: how far the slider moved (in the belly direction) while the student breathed in */
+  const lab = r.phases.find(p => p && p.id === 'label');
+  const breaths = [];
+  if (lab && cal) lab.cues.forEach((cue, i) => {
+    const a = lab.tStart + i * lab.per + lab.ready, b = a + lab.inS + LAG;
+    if (lab.tEnd == null || b > lab.tEnd) return;                       /* stopped before this breath finished */
+    const m = moves(r.raw, a - 0.3, b);
+    const move = m ? (cal.dir > 0 ? m.up : m.down) : null;
+    breaths.push({ n: i + 1, cue, move_pct: r2(move), move_of_practice_pct: move == null || !cal.size ? null : Math.round(100 * move / cal.size),
+      belt_label: move == null ? null : move >= cal.threshold ? 'belly' : 'chest', observed: 'as_cued' });
+  });
+  /* paced belly breathing: counted vs expected; any breath counted during the hold is a false breath */
+  const rate = r.phases.find(p => p && p.id === 'rate');
+  let holdFalse = null;
   const hold = r.phases.find(p => p && p.id === 'hold');
-  /* accuracy = breaths matched / (breaths expected + extra breaths counted): misses and extras both count against it */
-  const matched = paced.reduce((t, p) => t + Math.min(p.count, p.expected), 0);
-  const worst = paced.reduce((t, p) => t + Math.max(p.count, p.expected), 0) + (hold ? hold.count : 0);
+  if (hold && cal) { const c = makeCounter(Math.max(0.5, 0.3 * cal.size, 2 * cal.noise)); holdFalse = 0; r.raw.filter(x => x[3] === 'hold' && x[0] > hold.tStart + 2).forEach(x => { if (c.push(x[0], x[2])) holdFalse++; }); }
   const sess = {
     session_id: r.id, started_at: r.started, status, demo: r.demo,
     student_id: $('sid').value.trim(), name: $('name').value.trim(), grade: $('grade').value, prior_study: $('prior').value,
-    operator: cfg.op, belt_position: cfg.pos, threshold_pct: +r.counter.h.toFixed(2), settle_span_pct: r.settleSpan ?? null,
-    settle_rate_bpm: r.phases[0] ? +(r.phases[0].count * 60 / PROTOCOL[0].s).toFixed(1) : null,
-    phases: r.phases.filter(Boolean).map(p => ({ phase: p.id, name: p.name, seconds: p.s, expected: p.expected, counted: p.count,
-      rate_bpm: +(p.count * 60 / p.s).toFixed(1), amplitude_pct: amp(r.raw, p.id) })),
-    matched, worst, accuracy: worst ? +(100 * matched / worst).toFixed(1) : null, hold_false: hold ? hold.count : null,
-    raw: r.raw, synced_at: null
+    operator: cfg.op, belt_position: 'abdomen',
+    rest_pct: cal ? cal.rest : null, wobble_pct: cal ? cal.noise : null, practice_size_pct: cal ? cal.size : null,
+    threshold_pct: cal ? cal.threshold : null, slider_direction: cal ? (cal.dir > 0 ? 'up' : 'down') : null, calibration_ok: cal ? cal.ok : false,
+    breaths,
+    rate_expected: rate && rate.tEnd != null && rate.tEnd - rate.tStart >= rate.s - 0.5 ? rate.expected : null, rate_counted: rate ? rate.count : null,
+    rate_bpm: rate && rate.tEnd != null ? +(rate.count * 60 / Math.max(1, rate.tEnd - rate.tStart)).toFixed(1) : null,
+    hold_false: holdFalse, raw: r.raw, synced_at: null
   };
+  score(sess);
   sessions.unshift(sess);
   if (!saveSessions()) { sess.raw = sess.raw.filter((x, i) => i % 5 === 0); saveSessions(); } /* keep a lighter copy if the laptop's storage is full */
   showResult(sess);
   drawList();
   send(sess);
 }
-function amp(raw, id) { const s = raw.filter(r => r[3] === id).map(r => r[2]).sort((a, b) => a - b); return s.length > 10 ? +(s[Math.floor(s.length * .9)] - s[Math.floor(s.length * .1)]).toFixed(2) : null; }
+/* What the student really did is the observer's call; "as cued" unless the observer changed it */
+function truth(b) { return b.observed === 'as_cued' ? b.cue : b.observed === 'left_out' ? null : b.observed; }
+function score(s) {
+  const valid = s.breaths.filter(b => truth(b) && b.belt_label);
+  const ok = b => b.belt_label === truth(b);
+  const of = k => valid.filter(b => truth(b) === k);
+  s.labels_valid = valid.length;
+  s.labels_correct = valid.filter(ok).length;
+  s.label_accuracy = valid.length ? +(100 * s.labels_correct / valid.length).toFixed(1) : null;
+  s.belly_correct = `${of('belly').filter(ok).length}/${of('belly').length}`;
+  s.chest_correct = `${of('chest').filter(ok).length}/${of('chest').length}`;
+  s.rate_accuracy = s.rate_expected ? +(100 * Math.min(s.rate_counted, s.rate_expected) / Math.max(s.rate_counted, s.rate_expected)).toFixed(1) : null;
+}
 function saveSessions() { try { localStorage.setItem('ll-belt-sessions', JSON.stringify(sessions)); return true; } catch (e) { return false; } }
+const OBS = [['as_cued', 'As cued'], ['belly', 'Did a belly breath'], ['chest', 'Did a chest breath'], ['left_out', 'Leave out (cough, moved, talked, no breath)']];
 function showResult(s) {
   $('resultCard').hidden = false;
-  $('result').innerHTML = '';
+  const R = $('result');
+  R.innerHTML = '';
+  const head = document.createElement('p');
+  const paint = () => {
+    head.innerHTML = `<b>Breath label accuracy: ${s.label_accuracy ?? '-'}%</b> (${s.labels_correct} of ${s.labels_valid} breaths). Belly breaths labelled belly: ${s.belly_correct}. Chest breaths labelled chest: ${s.chest_correct}.<br>` +
+      `Paced belly breathing: ${s.rate_counted ?? '-'} counted of ${s.rate_expected ?? '-'} (${s.rate_accuracy ?? '-'}%). False breaths during the hold: ${s.hold_false ?? '-'}.<br>` +
+      `<span class="muted">Practice belly breath moved the slider ${s.practice_size_pct ?? '-'}% (wobble when still ${s.wobble_pct ?? '-'}%). A breath counts as belly from ${s.threshold_pct ?? '-'}%.</span>` +
+      (s.calibration_ok ? '' : ' <b>Calibration was weak: the belt was probably too loose.</b>') + (s.demo ? ' <b>Demo signal: not a result.</b>' : '');
+  };
+  paint(); R.append(head);
+  if (!s.breaths.length) return;
   const t = document.createElement('table');
-  t.innerHTML = '<tr><th>Part</th><th class="num">Expected</th><th class="num">Counted</th><th class="num">Rate (/min)</th><th class="num">Breath size (%)</th></tr>' +
-    s.phases.map(p => `<tr><td>${p.name}</td><td class="num">${p.expected ?? '-'}</td><td class="num">${p.counted}</td><td class="num">${p.rate_bpm}</td><td class="num">${p.amplitude_pct ?? '-'}</td></tr>`).join('');
-  $('result').append(t);
-  const p = document.createElement('p');
-  p.innerHTML = `<b>Breath counting accuracy: ${s.accuracy ?? '-'}%</b> (${s.matched} matched of ${s.worst}). Breaths counted during the hold: ${s.hold_false ?? '-'}.` + (s.demo ? ' <b>Demo signal: not a result.</b>' : '');
-  $('result').append(p);
+  t.innerHTML = '<tr><th>#</th><th>Asked for</th><th class="num">Slider moved (%)</th><th class="num">Of practice</th><th>Belt says</th><th>Observer saw</th><th></th></tr>';
+  s.breaths.forEach(b => {
+    const tr = document.createElement('tr');
+    const mark = () => { const tv = truth(b); return !tv ? '<span class="muted">left out</span>' : b.belt_label === tv ? '<span class="ok-t">right</span>' : '<span class="bad-t">wrong</span>'; };
+    tr.innerHTML = `<td>${b.n}</td><td>${b.cue}</td><td class="num">${b.move_pct ?? '-'}</td><td class="num">${b.move_of_practice_pct ?? '-'}%</td><td>${b.belt_label ?? '-'}</td><td></td><td></td>`;
+    const sel = document.createElement('select'); sel.className = 'obs';
+    OBS.forEach(([v, l]) => sel.add(new Option(l, v, false, b.observed === v)));
+    sel.onchange = () => { b.observed = sel.value; score(s); tr.cells[6].innerHTML = mark(); paint(); s.synced_at = null; s.edited = true; saveSessions(); drawList(); $('resend').disabled = false; };
+    tr.cells[5].append(sel); tr.cells[6].innerHTML = mark();
+    t.append(tr);
+  });
+  R.append(t);
+  const row = document.createElement('div'); row.className = 'row'; row.style.marginTop = '10px';
+  row.innerHTML = '<button class="btn primary" id="resend" type="button" disabled>Save the observer\'s changes to the Sheet</button><span class="muted">Change "Observer saw" only for breaths the student clearly did differently, or that should be left out.</span>';
+  R.append(row);
+  $('resend').onclick = async () => { $('resend').disabled = true; if (!(await send(s))) $('resend').disabled = false; };
 }
 
 /* ---------------- Sessions, files and the Sheet ---------------- */
 function drawList() {
   if (!sessions.length) { $('list').innerHTML = '<p class="muted">None yet.</p>'; return; }
-  $('list').innerHTML = '<table><tr><th>Session</th><th>Student</th><th>Grade</th><th class="num">Accuracy</th><th>Status</th><th>Sheet</th><th></th></tr>' +
-    sessions.map((s, i) => `<tr><td>${s.session_id}${s.demo ? ' (demo)' : ''}</td><td>${s.student_id} ${esc(s.name)}</td><td>${s.grade}</td><td class="num">${s.accuracy ?? '-'}%</td><td>${s.status}</td><td>${s.demo ? '-' : s.synced_at ? 'Sent' : 'Not sent'}</td><td><button class="btn" data-raw="${i}" type="button">Raw CSV</button></td></tr>`).join('') + '</table>';
+  $('list').innerHTML = '<table><tr><th>Session</th><th>Student</th><th>Grade</th><th class="num">Labels</th><th>Status</th><th>Sheet</th><th></th></tr>' +
+    sessions.map((s, i) => `<tr><td>${s.session_id}${s.demo ? ' (demo)' : ''}</td><td>${esc(s.student_id)} ${esc(s.name)}</td><td>${s.grade}</td><td class="num">${s.label_accuracy ?? '-'}%</td><td>${s.status}</td><td>${s.demo ? '-' : s.synced_at ? 'Sent' : 'Not sent'}</td><td><button class="btn" data-open="${i}" type="button">Open</button> <button class="btn" data-raw="${i}" type="button">Raw CSV</button></td></tr>`).join('') + '</table>';
   $('list').querySelectorAll('[data-raw]').forEach(b => b.onclick = () => {
     const s = sessions[+b.dataset.raw];
     download(`belt-raw-${s.session_id}.csv`, 'time_s,percent,smoothed,part\n' + s.raw.map(r => r.join(',')).join('\n'));
   });
+  $('list').querySelectorAll('[data-open]').forEach(b => b.onclick = () => { showResult(sessions[+b.dataset.open]); $('resultCard').scrollIntoView({ behavior: 'smooth' }); });
 }
 const esc = t => String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+/* one row per cued breath, with the session's results repeated on each row */
 function rows(s) {
-  return s.phases.map(p => ({ session_id: s.session_id, started_at: s.started_at, status: s.status, student_id: s.student_id, name: s.name, grade: s.grade, prior_study: s.prior_study,
-    operator: s.operator, belt_position: s.belt_position, phase: p.phase, seconds: p.seconds, expected: p.expected, counted: p.counted, rate_bpm: p.rate_bpm, amplitude_pct: p.amplitude_pct,
-    threshold_pct: s.threshold_pct, session_accuracy: s.accuracy, hold_false: s.hold_false }));
+  const base = { session_id: s.session_id, started_at: s.started_at, status: s.status, student_id: s.student_id, name: s.name, grade: s.grade, prior_study: s.prior_study,
+    operator: s.operator, belt_position: s.belt_position, label_accuracy: s.label_accuracy, labels_correct: s.labels_correct, labels_valid: s.labels_valid,
+    belly_correct: s.belly_correct, chest_correct: s.chest_correct, rate_expected: s.rate_expected, rate_counted: s.rate_counted, rate_bpm: s.rate_bpm,
+    rate_accuracy: s.rate_accuracy, hold_false: s.hold_false, practice_size_pct: s.practice_size_pct, wobble_pct: s.wobble_pct, threshold_pct: s.threshold_pct,
+    rest_pct: s.rest_pct, slider_direction: s.slider_direction, calibration_ok: s.calibration_ok };
+  if (!s.breaths.length) return [{ ...base, breath: null }];
+  return s.breaths.map(b => ({ ...base, breath: b.n, cue: b.cue, observed: truth(b) || 'left out', move_pct: b.move_pct, move_of_practice_pct: b.move_of_practice_pct,
+    belt_label: b.belt_label, correct: truth(b) && b.belt_label ? b.belt_label === truth(b) : null }));
 }
 function download(name, text) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.download = name; document.body.append(a); a.click(); a.remove(); }
 $('csvAll').onclick = () => {
   const all = sessions.filter(s => !s.demo).flatMap(rows);
   if (!all.length) return alert('No real sessions yet.');
-  const cols = Object.keys(all[0]);
+  const cols = [...new Set(all.flatMap(r => Object.keys(r)))];
   const q = v => { const t = v == null ? '' : String(v); return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
   download(`belt-results-${new Date().toISOString().slice(0, 10)}.csv`, [cols.join(','), ...all.map(r => cols.map(c => q(r[c])).join(','))].join('\n'));
 };
@@ -327,7 +468,7 @@ async function send(s) {
     const res = await fetch(cfg.url, { method: 'POST', body: JSON.stringify({ key: cfg.key, session_id: s.session_id, tables: { Belt: rows(s) } }) });
     const j = await res.json();
     if (!j.ok) throw new Error(j.error || 'refused');
-    s.synced_at = new Date().toISOString(); saveSessions(); drawList(); return true;
+    s.synced_at = new Date().toISOString(); saveSessions(); drawList(); $('cloudMsg').textContent = 'Sent ' + s.session_id + '.'; return true;
   } catch (e) { $('cloudMsg').textContent = 'Not sent: ' + e.message + '. It is saved on this laptop; use "Send unsent".'; return false; }
 }
 $('sendAll').onclick = async () => { let n = 0; for (const s of sessions.filter(x => !x.demo && !x.synced_at)) if (await send(s)) n++; $('cloudMsg').textContent = `${n} sent.`; };

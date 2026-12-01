@@ -15,7 +15,7 @@
  */
 
 var TABS = ['Roster', 'Sessions', 'Placements', 'Trials', 'Breaths', 'Answers', 'Reading', 'Prep', 'Events', 'Sensors', 'Usability', 'Recorder', 'Belt'];
-/* Belt: one row per part of the breathing-belt test (belt/ page on the laptop), keyed by its session_id (BT-...) */
+/* Belt: one row per cued breath (belly or chest) of the breathing-belt test, session results repeated on each row, (belt/ page on the laptop), keyed by its session_id (BT-...) */
 /* Recorder: one row per student from the recorder's phone page (recorder/), keyed by its own session_id (REC-...) */
 var PHOTO_FOLDER = 'Anatomy Station board photos';
 
