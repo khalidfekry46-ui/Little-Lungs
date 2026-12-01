@@ -12,7 +12,6 @@ import numpy as np
 import matplotlib.pyplot as plt
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, "..", "training"))
-from methods_figs import INK, MID, GREY85, title
 from common import read_session_zip, MNET_PATH, MNET_MEAN, MNET_STD
 
 ZIPS = sys.argv[1] if len(sys.argv) > 1 else "/home/claude/ll-data/zips"
@@ -80,10 +79,25 @@ def edges(rgb):
     return np.hypot(gx, gy)
 
 
-EDGE_F, COLOUR_F = 3, 30   # layer-1 filters shown: one edge detector and one colour/brightness detector
+EDGE_F = 3   # a layer-1 edge filter (light-to-dark edges are red, dark-to-light blue)
+SHOW = 0     # which organ to draw: 0 = right lung
+
+
+def head_probs(vec):
+    """The trained classifier (model/zone-head.json) on one 1,280-number vector, as the tablet runs it."""
+    import json, base64
+    d = json.load(open(os.path.join(HERE, "..", "model", "zone-head.json")))
+    deq = lambda w: np.frombuffer(base64.b64decode(w["data"]), np.int8).reshape(w["rows"], w["cols"]).astype(np.float32) * np.array(w["scale"], np.float32)[:, None]
+    z = (vec - np.array(d["mu"], np.float32)) / np.array(d["sd"], np.float32)
+    h = np.maximum(deq(d["W1"]) @ z + np.array(d["b1"], np.float32), 0)
+    o = deq(d["W2"]) @ h + np.array(d["b2"], np.float32)
+    p = np.exp(o - o.max()); p /= p.sum()
+    return dict(zip(d["classes"], p)), d
 
 
 def main():
+    import cv2
+    from matplotlib.patches import FancyArrowPatch
     ex = pick_examples()
     S = tapped_session([t for t, _, _ in TAPS])
     names = [o.name for o in S.get_outputs()]
@@ -94,88 +108,112 @@ def main():
         res = dict(zip(names, S.run(None, {"input": x})))
         vecs.append(res[names[0]].reshape(-1))
         for t, _, _ in TAPS: acts[t].append(res[t][0])
-    E = [edges(img) for _, img, _ in ex]
     n = len(ex)
+    pads = [np.abs(img.astype(int) - 128).sum(2) < 3 for _, img, _ in ex]
 
-    # Block 3: one filter, the same for every organ (early filters are general: they fire on every piece)
-    import cv2
-    B3 = np.stack(acts["342"])                          # organs x filters x 56 x 56
-    pad = np.stack([cv2.resize((np.abs(img.astype(int) - 128).sum(2) < 3).astype(np.uint8), (56, 56), interpolation=cv2.INTER_NEAREST) > 0 for _, img, _ in ex])
-    inside = np.stack([B3[i][:, ~pad[i]].mean(1) for i in range(n)])
-    outside = np.stack([B3[i][:, pad[i]].mean(1) if pad[i].any() else np.zeros(B3.shape[1]) for i in range(n)])
-    f3 = int(np.argmax((inside - outside).min(0)))      # fires on every piece, not on the grey border
-    # Block 10 and the last layer: for each organ, the filter that prefers that organ most over the others
-    def specific(t):
-        M = np.stack(acts[t]).mean(axis=(2, 3))         # organs x filters
-        top = M.max(0) + 1e-6
-        out = []
-        for i in range(n):
-            other = np.delete(M, i, 0).max(0)
-            sc = (M[i] - other) / top * (M[i] > np.percentile(M, 50))
-            out.append(int(np.argmax(sc)))
-        return out
-    f10, flast = specific("406"), specific("463")
+    # Block 3: a filter that fires on every piece (general); deeper: the filter that prefers this organ most
+    B3 = np.stack(acts["342"])
+    pad56 = [cv2.resize(p.astype(np.uint8), (56, 56), interpolation=cv2.INTER_NEAREST) > 0 for p in pads]
+    inside = np.stack([B3[i][:, ~pad56[i]].mean(1) for i in range(n)])
+    outside = np.stack([B3[i][:, pad56[i]].mean(1) if pad56[i].any() else np.zeros(B3.shape[1]) for i in range(n)])
+    f3 = int(np.argmax((inside - outside).min(0)))
+    def specific(t, i):
+        """A filter that prefers organ i over the other four AND lights up the piece itself (not its border)."""
+        A = np.stack(acts[t]); g = A.shape[2]
+        M = A.mean(axis=(2, 3))
+        spec = (M[i] - np.delete(M, i, 0).max(0)) / (M.max(0) + 1e-6)
+        piece = cv2.resize((~pads[i]).astype(np.uint8) * 255, (g, g), interpolation=cv2.INTER_AREA) > 200
+        inner = A[i][:, piece].mean(1); outer = A[i][:, ~piece].mean(1) if (~piece).any() else np.zeros(A.shape[1])
+        cover = (A[i][:, piece] > 0.25 * A[i].max(axis=(1, 2))[:, None] + 1e-6).mean(1)
+        sc = np.clip(spec, 0, None) * cover * (inner > outer)
+        return int(np.argmax(sc))
+    i = SHOW
+    name, img, photo = ex[i]
+    f10, fl = specific("406", i), specific("463", i)
+    probs, _ = head_probs(vecs[i])
 
-    # the 1,280 numbers: each number scaled by its largest value over the five organs, then grouped by the organ
-    # that turns it on most, so each organ's own group shows up as a bright band
-    V = np.clip(np.stack(vecs), 0, None)
-    R = V / (V.max(0) + 1e-6)
-    pref = R.argmax(0); strength = R.max(0) - np.sort(R, 0)[-2]
-    order = np.lexsort((-strength, pref))
-    groups = [int((pref == i).sum()) for i in range(n)]
+    # crop everything to the piece's window (drop the grey border the app adds around a zone)
+    ys, xs = np.where(~pads[i]); y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+    def crop(a, smooth=False):
+        k = a.shape[0] / 224
+        if smooth:
+            a = cv2.resize(a.astype(np.float32), (224, 224), interpolation=cv2.INTER_CUBIC); k = 1
+        return a[int(y0 * k):int(np.ceil(y1 * k)), int(x0 * k):int(np.ceil(x1 * k))]
+    photo_c = crop(img)
+    L1 = crop(acts["317"][i][EDGE_F]); B3c = crop(acts["342"][i][f3])
+    B10 = crop(acts["406"][i][f10], smooth=True); LL = crop(acts["463"][i][fl], smooth=True)
+    norm = lambda a: np.clip((a - np.percentile(a, 1)) / (np.percentile(a, 99.5) - np.percentile(a, 1) + 1e-6), 0, 1)
 
-    cols = [("Zone picture", "224 x 224, colour"), ("Hand-made edges", "brightness change"),
-            ("Layer 1: edge filter", "#%d of 32, 112 x 112" % EDGE_F), ("Layer 1: colour filter", "#%d of 32, 112 x 112" % COLOUR_F),
-            ("Block 3", "#%d of 144, 56 x 56" % f3), ("Block 10", "this organ's filter, 14 x 14"),
-            ("Last layer", "this organ's filter, 7 x 7"), ("1,280 numbers", "grouped by preferred organ")]
-    nc = len(cols)
-    H = 2.0 * n + 1.9
-    fig = plt.figure(figsize=(14.5, H))
-    title(fig, "What the camera AI sees at each depth of MobileNetV2",
-          None, y=0.995)
-    fig.text(0.01, 1 - 0.62 / H, "One real Session 5 picture per organ. White = strong response, black = none. "
-             "Early filters fire on every piece (general edges and colours); deep filters fire for one organ only.",
-             ha="left", va="top", fontsize=10.5, color=MID)
-    top, left, cw, gap = 1 - 1.55 / H, 0.075, 0.918 / nc, 0.005
-    rh = (top - 0.35 / H) / n
-    for j, (c, sub) in enumerate(cols):
-        sx = fig.add_axes([left + j * cw + gap / 2, top + 0.002, cw - gap, 0.42 / H])
-        sx.axis("off"); sx.add_patch(plt.Rectangle((0, 0), 1, 1, fc=GREY85, ec="none", transform=sx.transAxes))
-        sx.text(0.5, 0.65, c, ha="center", va="center", fontsize=9.3, color=INK, transform=sx.transAxes)
-        sx.text(0.5, 0.24, sub, ha="center", va="center", fontsize=7, color=MID, transform=sx.transAxes)
-    rng = lambda arr, q=99.5: (np.percentile(arr, 100 - q), np.percentile(arr, q))
-    L1 = np.stack(acts["317"])
-    e_lo, e_hi = rng(L1[:, EDGE_F]); c_lo, c_hi = rng(L1[:, COLOUR_F])
-    b3_hi = np.percentile(np.stack(acts["342"])[:, f3], 99.5)
-    ehi = np.percentile(np.stack(E), 99.5)
-    for i, (name, img, photo) in enumerate(ex):
-        y = top - (i + 1) * rh
-        fig.text(left - 0.006, y + rh / 2, name, ha="right", va="center", fontsize=10.5, color=INK)
-        a10, al = acts["406"][i][f10[i]], acts["463"][i][flast[i]]
-        panels = [(img, None, None, None), (E[i], 0, ehi, None),
-                  (L1[i, EDGE_F], e_lo, e_hi, None), (L1[i, COLOUR_F], c_lo, c_hi, None),
-                  (acts["342"][i][f3], 0, b3_hi, None),
-                  (a10, 0, max(np.stack(acts["406"])[:, f10[i]].max(), 1e-6), "#%d" % f10[i]),
-                  (al, 0, max(np.stack(acts["463"])[:, flast[i]].max(), 1e-6), "#%d" % flast[i]),
-                  (np.concatenate([R[i][order], np.full(36 * 36 - R.shape[1], np.nan)]).reshape(36, 36), 0, 1, None)]
-        for j, (p, lo, h, tag) in enumerate(panels):
-            ax = fig.add_axes([left + j * cw + gap / 2, y + gap, cw - gap, rh - 2 * gap])
-            if lo is None: ax.imshow(p)
-            else: ax.imshow(p, cmap="gray", vmin=lo, vmax=h, interpolation="nearest")
-            if tag: ax.text(0.04, 0.95, tag, transform=ax.transAxes, ha="left", va="top", fontsize=7.5, color="white")
-            ax.set_xticks([]); ax.set_yticks([])
-            for sp in ax.spines.values(): sp.set_color(MID); sp.set_linewidth(0.5)
-            ax.set_aspect("equal")
-    fig.text(0.01, 0.006, "Block 10 and last layer: for each organ, the filter that fires most for it compared with the other four (filter number in the corner), "
-             "on the same scale in every row. 1,280 numbers: the last layer averaged over its 7 x 7 grid; "
-             "each number scaled to its largest value over the five organs, then sorted by the organ it prefers (36 x 36 grid, last 16 cells empty).",
-             fontsize=7.3, color=MID, wrap=True)
+    INKc, SOFT = "#1d2433", "#5a6478"
+    fig = plt.figure(figsize=(15, 7.6))
+    fig.text(0.03, 0.955, "How the camera AI recognises the right lung", fontsize=20, fontweight="bold", color=INKc)
+    fig.text(0.03, 0.912, "One real picture from the unseen test session, followed through MobileNetV2: "
+             "each step builds on the one before, from simple edges to the whole organ.", fontsize=12.5, color=SOFT)
+    W, gapx, x_start, y_b, h = 0.117, 0.03, 0.03, 0.2, 0.6
+    aspect = photo_c.shape[0] / photo_c.shape[1]
+    stages = [
+        ("Camera picture", "straightened zone, in colour", None),
+        ("Layer 1: edges", "filter %d of 32" % EDGE_F, "RdBu_r"),
+        ("Block 3: textures", "filter %d of 144" % f3, "viridis"),
+        ("Block 10: parts", "filter %d of 384" % f10, "magma"),
+        ("Last layer: whole organ", "filter %d of 1,280" % fl, "inferno"),
+    ]
+    axes = []
+    for k, (t1, t2, cmap) in enumerate(stages):
+        x = x_start + k * (W + gapx)
+        ax = fig.add_axes([x, y_b, W, h]); axes.append(ax)
+        if k == 0: ax.imshow(photo_c)
+        elif k == 1:
+            c0 = L1 - np.median(L1); v = np.percentile(np.abs(c0), 99)
+            ax.imshow(c0, cmap=cmap, vmin=-v, vmax=v, interpolation="bilinear")
+        elif k == 2: ax.imshow(norm(B3c), cmap=cmap, interpolation="bilinear")
+        else:
+            ax.imshow((photo_c * 0.45).astype(np.uint8))
+            heat = norm(B10 if k == 3 else LL)
+            rgba = plt.get_cmap(cmap)(heat); rgba[..., 3] = 0.15 + 0.8 * heat
+            ax.imshow(rgba, extent=(-0.5, photo_c.shape[1] - 0.5, photo_c.shape[0] - 0.5, -0.5))
+        ax.set_xticks([]); ax.set_yticks([]); ax.set_aspect("auto")
+        for sp in ax.spines.values(): sp.set_visible(False)
+        fig.text(x + W / 2, y_b + h + 0.045, t1, ha="center", fontsize=12.5, fontweight="bold", color=INKc)
+        fig.text(x + W / 2, y_b + h + 0.018, t2, ha="center", fontsize=10, color=SOFT)
+        if k:
+            fig.add_artist(FancyArrowPatch((x - gapx + 0.004, y_b + h / 2), (x - 0.004, y_b + h / 2), transform=fig.transFigure,
+                                           arrowstyle="-|>", mutation_scale=16, lw=1.6, color="#8a93a6"))
+    # the answer
+    xa = x_start + 5 * (W + gapx)
+    fig.add_artist(FancyArrowPatch((xa - gapx + 0.004, y_b + h / 2), (xa - 0.004, y_b + h / 2), transform=fig.transFigure,
+                                   arrowstyle="-|>", mutation_scale=16, lw=1.6, color="#8a93a6"))
+    fig.text(xa + 0.1, y_b + h + 0.045, "The AI's answer", ha="center", fontsize=12.5, fontweight="bold", color=INKc)
+    fig.text(xa + 0.1, y_b + h + 0.018, "from the 1,280 numbers", ha="center", fontsize=10, color=SOFT)
+    top = sorted(probs.items(), key=lambda kv: -kv[1])[:4]
+    ab = fig.add_axes([xa + 0.07, y_b + 0.14, 0.12, h - 0.28])
+    labels = [NAMES_SHORT.get(c, c) for c, _ in top][::-1]; vals = [100 * p for _, p in top][::-1]
+    cols = ["#c7cdd8"] * (len(top) - 1) + ["#2a9d8f"]
+    ab.barh(labels, vals, color=cols, height=0.62)
+    for yy, v in enumerate(vals):
+        ab.text(v + 2, yy, ("%.1f%%" % v) if v >= 0.1 else "<0.1%", va="center", fontsize=11, color=INKc,
+                fontweight="bold" if yy == len(vals) - 1 else "normal")
+    ab.set_xlim(0, 125); ab.set_xticks([])
+    for sp in ab.spines.values(): sp.set_visible(False)
+    ab.tick_params(length=0, labelsize=11, colors=INKc)
+    # what is borrowed and what was trained
+    def bracket(xl, xr, text, col):
+        yb = y_b - 0.045
+        fig.add_artist(plt.Line2D([xl, xl, xr, xr], [yb + 0.018, yb, yb, yb + 0.018], transform=fig.transFigure, color=col, lw=2))
+        fig.text((xl + xr) / 2, yb - 0.04, text, ha="center", va="center", fontsize=11.5, color=col, fontweight="bold")
+    bracket(x_start + (W + gapx), x_start + 4 * (W + gapx) + W, "Borrowed: learned from 1.2 million everyday photos, kept frozen", "#3d5a98")
+    bracket(xa + 0.0, xa + 0.2, "Trained on the team's\nboard pictures", "#2a9d8f")
+    fig.text(0.03, 0.025, "Colour shows how strongly a filter responds (dark = weak, bright = strong; in Layer 1, red and blue are edges of opposite direction). "
+             "\nDeep filters shown respond more to the right lung than to the other four organs. Session 5 photo %s; the AI never saw this session in training." % photo,
+             fontsize=9, color=SOFT)
     for ext in ("png", "pdf"):
         fig.savefig(os.path.join(OUT, f"fig_a04_what_the_ai_sees.{ext}"), dpi=300, facecolor="white")
     plt.close(fig)
-    Vn = np.stack(vecs); Vn = Vn / np.linalg.norm(Vn, axis=1, keepdims=True)
-    print("photos:", [p for _, _, p in ex]); print("block3", f3, "block10", f10, "last", flast, "groups", groups)
-    print("cosine similarity between organs:\n", np.round(Vn @ Vn.T, 2))
+    print("photo", photo, "filters", EDGE_F, f3, f10, fl, "top", [(c, round(float(p), 4)) for c, p in top])
+
+
+NAMES_SHORT = {"right_lung": "Right lung", "left_lung": "Left lung", "heart": "Heart", "trachea": "Trachea", "diaphragm": "Diaphragm",
+               "empty": "Empty", "flipped": "Flipped", "upside_down": "Upside down", "partial": "Partly out", "hand": "Hand"}
 
 
 if __name__ == "__main__":
