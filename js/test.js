@@ -362,14 +362,15 @@ S.test = (() => {
     else S.audio.cue('p07_move_hand'); /* Verity's recording; a covered corner square is almost always a hand */
   }
 
-  async function waitPlacement(target, ms, since, total) {
+  async function waitPlacement(target, ms, since, total, opts = {}) {
     const thr = S.settings.get().confThreshold;
     let warned = false, nagged = false, handSince = null, firstHand = null;
     const start = observe();
     const base = Object.fromEntries(S.ORGANS.map(z => [z, start.zones[z] ? start.zones[z].cls : 'empty']));
     const clock = markerClock();
     /* Why there is no verdict yet, counted every poll, so a time-out can be explained afterwards */
-    const why = { hand: 0, markers: 0, moving: 0, unchanged: 0, nothing: 0, polls: 0 };
+    const why = { hand: 0, markers: 0, moving: 0, unchanged: 0, nothing: 0, checking: 0, polls: 0 };
+    let pend = null;
     const looks0 = S.vision.aiLooks || 0;
     const r = await S.run.until(elRaw => {
       const el = clock(elRaw);
@@ -385,10 +386,22 @@ S.test = (() => {
       if (!nagged && handSince != null && now() - handSince > T.handNagMs && !S.vision.markersHidden && !S.boardEmpty(o.zones)) { nagged = true; S.audio.cue('p07_move_hand'); }
       if (o.hand) { why[S.vision.markersHidden ? 'markers' : 'hand']++; return null; }
       if (o.stableMs < T.stableMs) { why.moving++; return null; }
-      if (o.changedAt <= since) { why.unchanged++; return null; }
+      if (o.changedAt <= since) {
+        /* After the hint, a piece the student did not touch can still be judged right (the camera's first look was
+           wrong); a "wrong" on an untouched board waits for the student to change something. */
+        const j0 = opts.retry ? S.judge(target, o.zones, thr, { base, long: o.stableMs >= T.letGoMs }) : null;
+        if (!j0 || j0.verdict !== 'correct') { why.unchanged++; return null; }
+      }
       const j = S.judge(target, o.zones, thr, { base, long: o.stableMs >= T.letGoMs });
-      if (!j) why.nothing++;
-      return j ? { ...j, handClearAt: o.handClearAt, firstHand } : null;
+      if (!j) { why.nothing++; pend = null; return null; }
+      /* Live camera: "wrong" costs the student a hint, so it is double-checked with a newer AI look first
+         (one look can be fooled by glare or a piece still settling). "Not sure" gets up to three looks to become sure. */
+      if (o.looks != null && j.verdict !== 'correct') {
+        if (!pend || pend.verdict !== j.verdict) { pend = { verdict: j.verdict, looks: o.looks, n: 0 }; S.vision.lookAgain(); why.checking++; return null; }
+        if (o.looks === pend.looks) { why.checking++; return null; }
+        if (j.verdict === 'cant_verify' && pend.n < 2) { pend.n++; pend.looks = o.looks; S.vision.lookAgain(); why.checking++; return null; }
+      }
+      return { ...j, handClearAt: o.handClearAt, lastMove: o.lastMove, firstHand };
     }, null);
     if (page && page.stage) page.stage.classList.remove('timer-stopped');
     const v = S.vision;
@@ -418,7 +431,7 @@ S.test = (() => {
     if (res.timeout) { rec.ai_verdict = 'timeout'; }
     else {
       /* Judged by the operator because the camera could not look: not an AI verdict, so it stays out of the AI accuracy */
-      rec.ai_verdict = res.operator_confirmed ? 'no_reading' : res.verdict === 'cant_verify' ? 'cant_verify' : res.verdict;
+      rec.ai_verdict = res.no_reading ? 'no_reading' : res.ai_raw || res.verdict;
       if (res.operator_confirmed) { rec.operator_confirmed = true; rec.operator_verdict = res.verdict; }
       rec.error = res.error; rec.seenZone = res.seenZone; rec.seenCls = res.seenCls; rec.conf = res.conf;
       rec.place_ms = res.handClearAt - attemptStart;
@@ -445,7 +458,18 @@ S.test = (() => {
     const ok = await S.ui.confirmBox(`Is the ${S.ORGAN_NAME[it.organ].toLowerCase()} placed correctly?`,
       `The camera could not look at the board during this try (${!d.model ? 'the AI model is not loaded' : d.ai_error ? 'AI error: ' + d.ai_error : d.ai_looks === 0 ? 'no AI reading' : 'corner markers covered'}). Look at the board and judge it yourself.`, 'Correct', 'Not correct');
     if (!ok) return res;
-    return { verdict: 'correct', error: null, seenZone: it.organ, seenCls: 'operator', conf: null, operator_confirmed: true, handClearAt: now(), verdictAt: now(), diag: d };
+    return { verdict: 'correct', error: null, seenZone: it.organ, seenCls: 'operator', conf: null, operator_confirmed: true, no_reading: true, handClearAt: now(), verdictAt: now(), diag: d };
+  }
+
+  /* The camera stayed unsure after several looks: the operator decides, instead of the student getting a hint
+     for a piece that may be right. The AI's own answer stays "not sure" in the data. */
+  async function operatorJudge(it, res) {
+    if (res.timeout || res.verdict !== 'cant_verify') return res;
+    log('camera_unsure', it.organ);
+    if (!(await guard(S.ui.askPin(`The camera is not sure about the ${S.ORGAN_NAME[it.organ].toLowerCase()}`)))) return { ...res, verdict: 'wrong', ai_raw: 'cant_verify' };
+    const ok = await S.ui.confirmBox(`Is the ${S.ORGAN_NAME[it.organ].toLowerCase()} placed correctly?`,
+      'The camera is not sure about this piece. Look at the board: is the right piece in the right place, the right way up?', 'Correct', 'Not correct');
+    return { ...res, verdict: ok ? 'correct' : 'wrong', ai_raw: 'cant_verify', operator_confirmed: true };
   }
 
   async function placementItem(it) {
@@ -459,8 +483,9 @@ S.test = (() => {
     await playMain(clip);
     let since = now();
     S.vision.onPrompt(it.organ, it.level, 1);
-    let res = await rescueNoReading(it, await waitPlacement(it.organ, T.itemMs, promptAt - 1));
+    let res = await operatorJudge(it, await rescueNoReading(it, await waitPlacement(it.organ, T.itemMs, promptAt - 1)));
     recordAttempt(it, 1, res, since);
+    const firstMove = res.lastMove; /* real movement on the board up to the first verdict */
     if (res.timeout) {
       it.result = 'timeout'; it.points = 0;
       S.ui.setTimer(page, null);
@@ -478,8 +503,8 @@ S.test = (() => {
       await playMain(`p07_hint_${it.organ}`);
       since = now();
       S.vision.onPrompt(it.organ, it.level, 2);
-      res = await rescueNoReading(it, await waitPlacement(it.organ, T.hintMs, hintAt));
-      recordAttempt(it, 2, res, since);
+      res = await operatorJudge(it, await rescueNoReading(it, await waitPlacement(it.organ, T.hintMs, hintAt, T.hintMs, { retry: true })));
+      const rec2 = recordAttempt(it, 2, res, since);
       if (res.timeout) {
         it.result = 'wrong'; it.points = 0;
         S.ui.setTimer(page, null);
@@ -488,7 +513,11 @@ S.test = (() => {
         await waitReturn();
         return;
       }
-      if (res.verdict === 'correct') { it.result = 'hint'; it.points = it.level / 2; }
+      /* Right after the hint although nothing on the board moved since the first verdict: the student's piece
+         was right all along and the first "wrong" was the camera's mistake. It counts as right first time. */
+      const untouched = S.vision.kind === 'live' && firstMove != null && res.lastMove != null && res.lastMove <= firstMove + 50;
+      if (res.verdict === 'correct' && untouched) { it.result = 'first'; it.points = it.level; it.ai_self_corrected = true; rec2.untouched = true; log('ai_corrected_itself', it.organ); }
+      else if (res.verdict === 'correct') { it.result = 'hint'; it.points = it.level / 2; }
       else { it.result = 'wrong'; it.points = 0; }
     }
     S.ui.setTimer(page, null);
@@ -553,7 +582,7 @@ S.test = (() => {
   async function confirmUnsure(pieces) {
     if (!(await guard(S.ui.askPin('Camera could not verify some pieces')))) return;
     for (const p of pieces) {
-      const ok = await S.ui.confirmBox(`Is the ${S.ORGAN_NAME[p.organ].toLowerCase()} placed correctly?`, 'The camera could not see this piece clearly.', 'Correct', 'Wrong');
+      const ok = await S.ui.confirmBox(`Is the ${S.ORGAN_NAME[p.organ].toLowerCase()} placed correctly?`, `The camera is not sure about the ${S.ORGAN_NAME[p.organ].toLowerCase()}. Look at the board: is it the right piece, in the right place, the right way up?`, 'Correct', 'Wrong');
       p.ai_verdict = ok ? 'correct' : 'wrong';
       p.operator_confirmed = true;
       log('operator_confirmed_piece', `${p.organ}: ${p.ai_verdict}`);

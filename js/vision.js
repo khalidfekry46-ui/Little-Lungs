@@ -226,9 +226,11 @@ class VisionLive {
   }
   setHand(on) {
     if (this.hand && !on) this._hc = performance.now();
-    if (on !== this.hand) this._lc = performance.now();
+    if (on !== this.hand) this._lc = this._mv = performance.now();
     this.hand = on;
   }
+  /* Ask for one more AI look as soon as possible (used to double-check a "wrong" verdict) */
+  lookAgain() { this.forceLook = true; }
   tick() {
     const v = this.video;
     if (!v || !v.videoWidth) return;
@@ -278,8 +280,8 @@ class VisionLive {
         if (Math.abs(a / (C * C)) > 12) busy++;
       }
       this.movedPct = cells ? 100 * busy / cells : 0;
-      if (busy / cells > 0.015) this._lc = now;
-    } else this._lc = now;
+      if (busy / cells > 0.015) this._lc = this._mv = now; /* _mv: real movement only, never an AI re-reading */
+    } else this._lc = this._mv = now;
     this.prev = g;
     this.setHand(this.aiHand);
     /* Still long enough, and the AI has not looked since the last change: let it look now.
@@ -287,9 +289,10 @@ class VisionLive {
        (dim light, low contrast) or a board that never counts as still (flicker, a wobbling stand)
        cannot leave the test without a reading. */
     const settled = now - this._lc >= this.settleMs && this.aiFrameAt < this._lc + this.settleMs;
-    const due = now - this.aiFrameAt >= Math.max(2000, 4 * (this.aiMs || 500)); /* at most about a quarter of the tablet's time */
+    const due = this.forceLook || now - this.aiFrameAt >= Math.max(2000, 4 * (this.aiMs || 500)); /* at most about a quarter of the tablet's time */
     if (!this.aiBusy && S.zoneAI.model && (settled || due)) {
       const forced = !settled;
+      this.forceLook = false;
       const layout = Object.assign({}, S.BOARD, { pxPerCm: 12 });
       const board = S.aruco.straighten(this.work, found, layout);
       if (!board) return;
@@ -402,6 +405,8 @@ class VisionLive {
       stableMs: this.hand ? 0 : Math.max(still, agree),
       handClearAt: toRun(this._hc),
       lastChange: toRun(this._lc),
+      lastMove: toRun(this._mv || 0),
+      looks: this.aiLooks || 0,
       zones: JSON.parse(JSON.stringify(this.zones))
     };
   }

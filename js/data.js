@@ -101,7 +101,7 @@ S.flatten = function (s) {
       time_to_place_ms: at.place_ms != null ? Math.round(at.place_ms) : null, response_ms: at.response_ms != null ? Math.round(at.response_ms) : null,
       timeout: !!at.timeout, hint_used: at.a === 2, item_result: it.result, item_points: it.points,
       gt_verdict: at.gt || '', gt_source: at.gt_source || '', void: !!it.void, void_reason: it.void ? it.void.reason : '',
-      operator_confirmed: !!at.operator_confirmed, ai_looks: at.diag ? at.diag.ai_looks : null,
+      operator_confirmed: !!at.operator_confirmed, ai_looks: at.diag ? at.diag.ai_looks : null, ai_self_corrected: !!it.ai_self_corrected,
       no_verdict_reason: at.timeout && at.diag ? S.noVerdictReason(at.diag) : ''
     }));
   });
@@ -201,7 +201,7 @@ S.noVerdictReason = d => {
   if (!d.model) return 'AI model not loaded';
   if (d.ai_error) return 'AI error: ' + d.ai_error;
   if (d.ai_looks === 0) return 'the AI never looked at the board';
-  const parts = [['markers', 'corner markers covered'], ['hand', 'hand seen on the board'], ['moving', 'board not still'], ['unchanged', 'nothing new placed'], ['nothing', 'no piece seen in the zones']];
+  const parts = [['markers', 'corner markers covered'], ['hand', 'hand seen on the board'], ['moving', 'board not still'], ['unchanged', 'nothing new placed'], ['nothing', 'no piece seen in the zones'], ['checking', 'double-checking a wrong or unsure reading']];
   const [k, label] = parts.reduce((a, b) => (d[b[0]] || 0) > (d[a[0]] || 0) ? b : a);
   return d.polls ? `${label} (${Math.round(100 * (d[k] || 0) / d.polls)}% of the time)` : '';
 };
