@@ -41,7 +41,6 @@ if DIAG:
     for x0, x1 in ((42, 238), (386, 580)):           # where the belt sits, on both bodies
         axd.add_patch(Rectangle((x0, 457), x1 - x0, 17, fc=BELLY, ec="none", alpha=0.45))
     axd.text(38, 465, "belt", color=BELLY, fontsize=11, fontweight="bold", ha="right", va="center")
-    axd.text(5, 586, "Diagram adapted from [source]; green band = position of the project's belt.", fontsize=9, color=SOFT, va="top")
 
 # ---- signal
 ax = fig.add_axes([0.42, 0.16, 0.555, 0.64])
@@ -53,13 +52,8 @@ top = y.max()
 for i, c in enumerate(CUES[:SHOW]):
     a = t0 + i * PER - t0
     col = BELLY if c == "B" else CHEST
-    ax.axvspan(a + READY, a + READY + IN_S, color=col, alpha=0.10, lw=0)
     ax.text(a + READY + IN_S / 2, top + 0.62, "Belly" if c == "B" else "Chest", ha="center", fontsize=12, color=col, fontweight="bold")
-    st = s[(t >= t0 + a + READY - 0.3)][0] - base   # where the in-breath started
-    ax.plot([a + READY, a + READY + IN_S], [st + thr] * 2, color=SOFT, lw=1.1, ls=(0, (3, 2)))
 ax.plot(t[m] - t0, y, color="#2B3A55", lw=2.2)
-ax.plot([], [], color=SOFT, lw=1.1, ls=(0, (3, 2)), label=f"rise needed to count as belly ({thr:.2f}%)")
-ax.legend(loc="lower right", frameon=False, fontsize=10.5)
 # arrows
 ib = CUES.index("B")
 # the chest breath with the flattest surroundings (not on the slow return of a belly breath)
