@@ -76,8 +76,8 @@ for (x, y), (tx, ty), text, col in [((7.0, 5.4), (9.45, 5.45), "Tube = windpipe"
     ax.text(tx, ty, text, fontsize=14, color=col, fontweight="bold", va="center")
 
 # ================= B: belt sensor, black and white =================
-bx = fig.add_axes([0.03, 0.04, 0.94, 0.38]); bx.set_xlim(0, 13); bx.set_ylim(-2.6, 3.4); bx.axis("off"); bx.set_aspect("equal")
-bx.text(0, 3.3, "B", fontsize=18, fontweight="bold", color=INK, va="top")
+bx = fig.add_axes([0.03, 0.04, 0.94, 0.38]); bx.set_xlim(-0.8, 13); bx.set_ylim(-2.6, 3.4); bx.axis("off"); bx.set_aspect("equal")
+bx.text(-0.8, 3.3, "B", fontsize=18, fontweight="bold", color=INK, va="top")
 K = "#1A1A1A"
 # board and track
 bx.add_patch(FancyBboxPatch((1.2, -0.45), 7.6, 0.9, boxstyle="round,pad=0,rounding_size=0.12", fc="#6E6E6E", ec=K, lw=1.6, zorder=1))
@@ -85,9 +85,13 @@ bx.add_patch(Rectangle((1.9, -0.07), 6.2, 0.14, fc=K, ec=K, zorder=2))
 for x in (1.45, 8.55):
     bx.add_patch(plt.Circle((x, 0), 0.09, fc="white", ec=K, lw=1, zorder=2))
 # pins and wires (unlabelled)
-for i, dy in enumerate((-0.25, 0, 0.25)):
-    bx.add_patch(Rectangle((0.9, dy - 0.05), 0.3, 0.1, fc="#BDBDBD", ec=K, lw=0.8, zorder=2))
-    bx.plot([0.9, 0.6, 0.6], [dy, dy, -0.9 - 0.12 * i], color=["#4D4D4D", "#8C8C8C", "#BDBDBD"][i], lw=2.2, zorder=1)
+# 3-pin header on the board's lower edge near the left end, wires going down
+bx.add_patch(Rectangle((1.75, -0.62), 0.62, 0.17, fc="#2B2B2B", ec=K, lw=0.8, zorder=2))
+for i, px in enumerate((1.86, 2.06, 2.26)):
+    bx.add_patch(Rectangle((px - 0.035, -0.75), 0.07, 0.14, fc="#BDBDBD", ec=K, lw=0.6, zorder=2))
+    bx.plot([px, px, px - 0.25 + 0.1 * i], [-0.75, -1.0, -1.3], color=["#4D4D4D", "#8C8C8C", "#BDBDBD"][i], lw=2.4, zorder=1)
+# first strap end, fixed to the left end of the board (the belt goes round the belly to the second end on the right)
+bx.add_patch(Rectangle((-0.6, -0.3), 1.95, 0.6, fc="#4D4D4D", ec=K, lw=1.2, zorder=0))
 # slider knob
 KX = 4.6
 bx.add_patch(FancyBboxPatch((KX - 0.38, -0.15), 0.76, 1.15, boxstyle="round,pad=0,rounding_size=0.1", fc="#D9D9D9", ec=K, lw=1.8, zorder=4))
@@ -109,8 +113,8 @@ bx.text(7.2, 1.75, "belly expands: cord pulls the slider", ha="center", fontsize
 bx.add_artist(FancyArrowPatch((3.9, 1.45), (1.6, 1.45), arrowstyle="-|>", mutation_scale=20, lw=2.2, color="#7A7A7A"))
 bx.text(2.75, 1.75, "breath out: band pulls it back", ha="center", fontsize=12.5, color=SOFT)
 # labels
-for (x, y), (tx, ty), text in [((KX, -0.2), (5.3, -1.55), "Slider"), ((9.6, 0.55), (9.6, -1.0), "Cord"),
-                               ((2.4, ax_y - 0.08), (2.2, -1.55), "Rubber band (resets the slider)")]:
+for (x, y), (tx, ty), text in [((KX, -0.2), (6.9, -1.55), "Slider"), ((9.6, 0.55), (9.6, -1.0), "Cord"),
+                               ((3.4, ax_y - 0.08), (3.6, -1.55), "Rubber band (resets the slider)")]:
     bx.plot([x, tx], [y, ty + 0.22], color="#9AA3B5", lw=1.1, zorder=6)
     bx.text(tx, ty, text, fontsize=14, fontweight="bold", color=INK, ha="center", va="top")
 bx.text(6.5, -2.45, "The slider's position along its track becomes a voltage the Arduino reads 50 times a second.",
