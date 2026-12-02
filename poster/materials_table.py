@@ -1,6 +1,6 @@
 """Materials table (Table 1) for the Two Lungs poster: 14 cards in a 2 x 7 grid that reads as a table.
 Usage: python3 materials_table.py in_poster.pptx out_poster.pptx  -> table grouped on slide 2, top of the M&M box.
-Photos are white placeholder pictures: right-click > Change Picture keeps their size."""
+Photos: materials_photos/item_NN.png (white background, square); a placeholder is drawn if one is missing.\nRight-click > Change Picture keeps their size."""
 import sys, os
 from PIL import Image, ImageDraw, ImageFont
 from pptx import Presentation
@@ -99,7 +99,9 @@ def build(slide, X, Y, W, photo_dir):
         x = X + c * (half + GAP); yy = y0 + r * (ROW_H + RGAP); gc = GROUP[grp]
         box(sh, x, yy, half, ROW_H, fill="FFFFFF", line=LINE, lw=1, shape=MSO_SHAPE.ROUNDED_RECTANGLE, adj=0.14, name=f"Card {i + 1} {name}")
         box(sh, x + 0.03, yy + 0.1, 0.07, ROW_H - 0.2, fill=gc, shape=MSO_SHAPE.ROUNDED_RECTANGLE, adj=0.5, name=f"Card {i + 1} group strip")
-        ph = os.path.join(photo_dir, f"photo_{i + 1:02d}.png"); placeholder(ph, name)
+        ph = os.path.join(photo_dir, f"item_{i + 1:02d}.png")
+        if not os.path.exists(ph): ph = os.path.join(photo_dir, f"photo_{i + 1:02d}.png"); placeholder(ph, name)
+        box(sh, x + 0.15, yy + 0.04, ROW_H - 0.08, ROW_H - 0.08, fill="FFFFFF", line="E1E6F0", lw=0.75, shape=MSO_SHAPE.ROUNDED_RECTANGLE, adj=0.12, name=f"Card {i + 1} photo frame")
         pic = sh.add_picture(ph, Inches(x + 0.17), Inches(yy + 0.06), Inches(ROW_H - 0.12), Inches(ROW_H - 0.12)); pic.name = f"Photo: {name}"
         text(sh, x + 0.94, yy + 0.05, 2.98, ROW_H - 0.1, [[(name, 14, True, NAVY)], [(use, 11, False, GREY)]], anchor=MSO_ANCHOR.MIDDLE, name=f"Card {i + 1} text", spacing=1)
         qw = 0.44 if len(qty) <= 2 else 0.6
