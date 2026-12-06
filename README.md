@@ -9,7 +9,7 @@ The tablet app runs the station: an AI-graded chest anatomy assembly test (Task 
 | Where | What |
 | --- | --- |
 | `docs/LOGBOOK_EVENTS.md` | The project's series of events, week by week, with the evidence photo for each step |
-| `logbook/Khalid_Walid_Logbook_29336.docx` | Khalid Walid's logbook draft (portfolio-style cover, 12 weeks, 20 figures) |
+| `logbook/Khalid_Walid_Logbook_29336.docx` | Khalid Walid's logbook draft (portfolio-style cover, 12 weeks, 23 figures) |
 | `logbook/build_logbook.py`, `logbook/logbook_entries.py` | Rebuild the logbook after editing the entries: `python3 logbook/build_logbook.py <photos folder> logbook/Khalid_Walid_Logbook_29336.docx` |
 | `poster/` | Scripts, data and editable PowerPoint files behind every poster figure and table |
 | `docs/HANDOFF.md` | Current state, decisions and open items |

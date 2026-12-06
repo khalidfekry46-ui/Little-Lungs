@@ -14,8 +14,8 @@ Evidence photos: [Khalid Walid photos, in the Capstone G12 folder (Google Drive)
 | Solution and design requirements | 3 to 4 | Chest assembly station chosen, prior solutions (AEducaAR, ChillFish), design requirements, review panel |
 | Building the station | 5 to 9 | Materials list, cardboard draft, wooden board, painted organ pieces, magnets and ArUco markers |
 | App and AI | 8 to 10 | Station app on GitHub Pages, five photo sessions, MobileNetV2 transfer learning, 80% confidence rule, live camera checks |
-| Sensors and belt | 10 to 11 | Pico W wiring and Bluetooth, servo lung model, breathing belt, heart-rate pilot in RStudio, belt test page |
-| Poster and portfolio | 11 to 12 | Analysis figures, results and materials tables, analysis, conclusions, recommendation, final poster |
+| Sensors and belt | 10 to 11 | Pico W wiring and Bluetooth, balloon lung model moved by the servo, breathing belt, heart-rate pilot in RStudio, belt test page |
+| Poster and portfolio | 11 to 12 | Analysis figures, results and materials tables, analysis, conclusions, recommendation, phone quiz page, AI rubric hardcopy for the exhibition, final poster |
 
 ## Week by week
 
@@ -42,9 +42,6 @@ Evidence photos: [Khalid Walid photos, in the Capstone G12 folder (Google Drive)
 **3/10/2026**
 - Redesigned the idea into one chest anatomy assembly station: a vertical board, five organ pieces, a Huawei tablet that runs the AI and a Raspberry Pi Pico.
 
-**5/10/2026***
-- Found two prior solutions, the AEducaAR augmented reality tool and the ChillFish biofeedback game, and wrote them in the other solutions already tried section.
-
 **7/10/2026***
 - Agreed with the team on the two tasks of the station: organ assembly graded by the camera, then breathing and heart rate measured by sensors.
 
@@ -54,7 +51,7 @@ Evidence photos: [Khalid Walid photos, in the Capstone G12 folder (Google Drive)
 - Wrote the design requirements: placement accuracy, breath labelling accuracy, heart rate within ±5 bpm, response time, cloud storage and usability measured by the SUS questionnaire.
 
 **14/10/2026***
-- Completed the selection of solution and selection of prototype sections in the portfolio.
+- Completed selection of prototype section in the portfolio.
 - Filled the review panel and presented the idea to our capstone teachers with the team.
 
 ### Week 5 (18 Oct – 22 Oct 2026)
@@ -139,32 +136,42 @@ Evidence photos: [Khalid Walid photos, in the Capstone G12 folder (Google Drive)
 - Built the first breathing belt from a strap, a cord and a rubber band, as shown in figure 16.
   - Evidence: [Figure 16: Breathing belt worn on the abdomen](https://drive.google.com/file/d/11jQH-bgSyVzbekK2WtVgNNpH9fghCaVc/view)
 
+**25/11/2026***
+- Built the balloon lung model from a plastic jar, two balloons and straws, with a rubber sheet as the diaphragm (figure 17).
+- Connected the rubber diaphragm to the servo, so it moves down with the student's belly breaths and air flows into the balloons.
+  - Evidence: [Figure 17: Balloon lung model (A) and belt mechanism (B)](https://drive.google.com/file/d/1xEgmJxuyTar1w0VHt1T4zNHRljI80jUo/view)
+
 ### Week 11 (29 Nov – 3 Dec 2026)
 
 **29/11/2026**
-- Recorded a heart-rate pilot with the MAX30100 and analysed it in RStudio against pulses counted by hand (figure 17).
+- Recorded a heart-rate pilot with the MAX30100 and analysed it in RStudio against pulses counted by hand (figure 18).
 - Finalized the four design requirements of the project with the team.
-  - Evidence: [Figure 17: Analysing heart sensor data in RStudio](https://drive.google.com/file/d/1iy8JyI8x9VZ34KkBEDIrl8Rdrbt0cZ4s/view)
+  - Evidence: [Figure 18: Analysing heart sensor data in RStudio](https://drive.google.com/file/d/1iy8JyI8x9VZ34KkBEDIrl8Rdrbt0cZ4s/view)
 
 **30/11/2026**
-- Prepared the data collection: printable recording sheets, a phone page for the reading and graph questions, and the SUS questionnaire.
+- Prepared the data collection: printable recording sheets and the SUS questionnaire.
+- Built a phone page where students answer the reading and graph questions on their own phones (figure 19).
+  - Evidence: [Figure 19: Phone page for the reading and graph quiz](https://drive.google.com/file/d/1v72rVxIUiurj5NFORgMexBfwnWOougB8/view)
 
 **1/12/2026**
-- Built the belt test page, which labels every breath as belly or chest from one abdomen belt after three practice breaths (figure 18).
+- Built the belt test page, which labels every breath as belly or chest from one abdomen belt after three practice breaths (figure 20).
 - Made the analysis figures: what MobileNetV2 sees, the clusters of the 10 categories, the confidence plot and the heart-rate steps.
-  - Evidence: [Figure 18: Belt test labelling each breath](https://drive.google.com/file/d/1RLPlq8ZFOfLsZMvk5_efLhJfBiNS1akO/view)
+  - Evidence: [Figure 20: Belt test labelling each breath](https://drive.google.com/file/d/1RLPlq8ZFOfLsZMvk5_efLhJfBiNS1akO/view)
 
 **2/12/2026**
-- Made the classifier results table, the circuit diagram and the new Two Lungs title banner for the poster.
+- Made the classifier results table, the circuit diagram and the new “Two Lungs” title banner for the poster.
+- Drew the diagram of the balloon lung model and the belt mechanism for the analysis section.
 
 **3/12/2026**
-- Designed the materials table with a photo of every component, as shown in figure 19.
+- Designed the materials table with a photo of every component, as shown in figure 21.
 - Wrote the analysis, the conclusions and the recommendation sections, and made the learning outcomes table.
-  - Evidence: [Figure 19: Materials table design](https://drive.google.com/file/d/1R-_SYWXQ3xAY4C1R_xK4lceUxBKgaWIv/view)
+  - Evidence: [Figure 21: Materials table design](https://drive.google.com/file/d/1R-_SYWXQ3xAY4C1R_xK4lceUxBKgaWIv/view)
 
 ### Week 12 (6 Dec – 10 Dec 2026)
 
 **6/12/2026**
-- Revised the abstract, the results and the learning outcomes, and finalized the design of the poster (figure 20).
+- Designed the AI rubric diagram for the exhibition and printed a hardcopy of it (figure 22).
+- Revised the abstract, the results and the learning outcomes, and finalized the design of the poster (figure 23).
 - Organized the evidence photos and wrote the logbook.
-  - Evidence: [Figure 20: Final Two Lungs poster](https://drive.google.com/file/d/1lBxQwZEExBrETlhgb2jxrEQ-U02QXp2O/view)
+  - Evidence: Figure 22: Printed AI rubric for the exhibition (photo still to be added)
+  - Evidence: [Figure 23: Final Two Lungs poster](https://drive.google.com/file/d/1lBxQwZEExBrETlhgb2jxrEQ-U02QXp2O/view)

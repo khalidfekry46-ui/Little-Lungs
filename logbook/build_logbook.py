@@ -10,7 +10,7 @@ from docx.oxml.ns import qn
 from docx.oxml import OxmlElement
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from logbook_entries import WEEKS, FIGS
+from logbook_entries import WEEKS, FIGS, CENTER
 
 NAVY, PINK, GREY = RGBColor(0x16, 0x2C, 0x4E), RGBColor(0xCC, 0x46, 0x77), RGBColor(0x59, 0x59, 0x59)
 photos, out = sys.argv[1], sys.argv[2]
@@ -54,34 +54,69 @@ def week_heading(n, rng):
     for k, v in (("w:val", "single"), ("w:sz", "6"), ("w:space", "1"), ("w:color", "E8467C")): bt.set(qn(k), v)
     b.append(bt); pPr.append(b)
 
-def day(date, est):
-    p = doc.add_paragraph(); p.paragraph_format.space_before = Pt(6); p.paragraph_format.keep_with_next = True
+BLACK = RGBColor(0, 0, 0)
+
+def no_borders(table):
+    tblPr = table._tbl.tblPr
+    b = OxmlElement("w:tblBorders")
+    for side in ("top", "left", "bottom", "right", "insideH", "insideV"):
+        e = OxmlElement(f"w:{side}"); e.set(qn("w:val"), "nil"); b.append(e)
+    tblPr.append(b)
+
+def day(container, date, est):
+    p = container.add_paragraph(); p.paragraph_format.space_before = Pt(6); p.paragraph_format.keep_with_next = True
     r = p.add_run(date + ":"); r.bold = True; r.underline = True
     if est: r.font.highlight_color = WD_COLOR_INDEX.YELLOW
 
-def bullet(text):
-    p = doc.add_paragraph(); f = p.paragraph_format
-    f.left_indent = Inches(0.45); f.first_line_indent = Inches(-0.25); f.space_after = Pt(3)
+def bullet(container, text):
+    p = container.add_paragraph(); f = p.paragraph_format
+    f.left_indent = Inches(0.35); f.first_line_indent = Inches(-0.25); f.space_after = Pt(3)
     p.add_run("-\t" + text)
-    f.tab_stops.add_tab_stop(Inches(0.45))
+    f.tab_stops.add_tab_stop(Inches(0.35))
 
-def figure(n):
-    path = sorted(glob.glob(os.path.join(photos, f"{n:02d}_*.jpg")))[0]
-    w, h = Image.open(path).size
-    maxw, maxh = 4.2, 2.9
-    width = min(maxw, maxh * w / h)
+def pic_path(n):
+    return sorted(glob.glob(os.path.join(photos, f"{n:02d}_*.jpg")))[0]
+
+def caption(container, n):
+    c = container.add_paragraph(); c.alignment = WD_ALIGN_PARAGRAPH.CENTER; c.paragraph_format.space_after = Pt(8)
+    r = c.add_run(f"Figure {n} – {FIGS[n]}"); r.italic = True; r.font.size = Pt(10); r.font.color.rgb = BLACK
+
+def wide_figure(n):
+    w, h = Image.open(pic_path(n)).size
+    width = min(6.3, 3.6 * w / h)
     p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER; p.paragraph_format.space_before = Pt(6)
     p.paragraph_format.keep_with_next = True
-    p.add_run().add_picture(path, width=Inches(width))
-    c = doc.add_paragraph(); c.alignment = WD_ALIGN_PARAGRAPH.CENTER; c.paragraph_format.space_after = Pt(8)
-    r = c.add_run(f"Figure {n} – {FIGS[n]}"); r.italic = True; r.font.size = Pt(10); r.font.color.rgb = GREY
+    p.add_run().add_picture(pic_path(n), width=Inches(width))
+    caption(doc, n)
+
+def side_figure(cell, n, maxh=3.1):
+    w, h = Image.open(pic_path(n)).size
+    width = min(2.55, maxh * w / h)
+    p = cell.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER; p.paragraph_format.space_before = Pt(4)
+    p.add_run().add_picture(pic_path(n), width=Inches(width))
+    caption(cell, n)
 
 for n, rng, days in WEEKS:
     week_heading(n, rng)
     for date, est, bullets, figs in days:
-        day(date, est)
-        for b in bullets: bullet(b)
-        for k in figs: figure(k)
+        right = [k for k in figs if k not in CENTER]
+        middle = [k for k in figs if k in CENTER]
+        if right:
+            # text on the left, tall figures on the right
+            t = doc.add_table(rows=1, cols=2); t.autofit = False; no_borders(t)
+            L, Rc = t.rows[0].cells
+            L.width, Rc.width = Inches(3.75), Inches(2.75)
+            for col, w in zip(t.columns, (3.75, 2.75)): col.width = Inches(w)
+            first = L.paragraphs[0]; first.paragraph_format.space_after = Pt(0)
+            day(L, date, est)
+            for b in bullets: bullet(L, b)
+            Rc.paragraphs[0].paragraph_format.space_after = Pt(0)
+            for k in right: side_figure(Rc, k, maxh=min(3.1, 7.2 / len(right) - 0.4))
+            trPr = t.rows[0]._tr.get_or_add_trPr(); cs = OxmlElement("w:cantSplit"); trPr.append(cs)
+        else:
+            day(doc, date, est)
+            for b in bullets: bullet(doc, b)
+        for k in middle: wide_figure(k)
 
 doc.save(out)
 print("saved", out)
