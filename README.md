@@ -1,8 +1,18 @@
-# Little Lungs: Smart Anatomy Test
+# Two Lungs: Smart Anatomy Test
 
-The tablet app for the G12 capstone: an AI-graded anatomy assembly test and a breathing and heart-rate test, with Verity as the animated, speaking assistant, cloud upload, a History page for students, and a statistics page for the poster.
+G12 capstone, October 11th District STEM High School, Semester 1 2026/2027, Group 29336 (Khalid Walid, Mahmoud Mohamed, Hamza Ahmed). The project was first called Little Lungs, so some files and the app header still use that name.
 
-It runs in any modern browser and needs no laptop at the station. Until the Pico W and the camera model are ready, both run as simulators so the whole test can be rehearsed now.
+The tablet app runs the station: an AI-graded chest anatomy assembly test (Task 1) and a breathing and heart-rate test (Task 2), with Verity as the animated, speaking assistant, cloud upload, a History page for students, and a statistics page for the poster. It runs in any modern browser and needs no laptop at the station. The camera AI (MobileNetV2 + a trained head) runs on the tablet; the Pico W sends the belt and heart readings over Bluetooth. Both still have simulators, so the test can be rehearsed without the hardware.
+
+## Project documents
+
+| Where | What |
+| --- | --- |
+| `docs/LOGBOOK_EVENTS.md` | The project's series of events, week by week, with the evidence photo for each step |
+| `logbook/Khalid_Walid_Logbook_29336.docx` | Khalid Walid's logbook draft (portfolio-style cover, 12 weeks, 20 figures) |
+| `logbook/build_logbook.py`, `logbook/logbook_entries.py` | Rebuild the logbook after editing the entries: `python3 logbook/build_logbook.py <photos folder> logbook/Khalid_Walid_Logbook_29336.docx` |
+| `poster/` | Scripts, data and editable PowerPoint files behind every poster figure and table |
+| `docs/HANDOFF.md` | Current state, decisions and open items |
 
 ## Put it on the tablet
 
