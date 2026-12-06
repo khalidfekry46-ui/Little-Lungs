@@ -4,7 +4,7 @@ Group 29336, Grade 12, Semester 1 2026/2027. Khalid Walid, Mahmoud Mohamed, Hamz
 
 A short, week by week summary of how the project was built, taken from the logbook entries and the repository history. Dates marked with * are estimates that still need checking against the team chat.
 
-Evidence photos: [Khalid Walid photos (Google Drive)](https://drive.google.com/drive/folders/12R48KFPR5ENgNVc0Qd1Hx9vtPke6ACHw)
+Evidence photos: [Khalid Walid photos, in the Capstone G12 folder (Google Drive)](https://drive.google.com/drive/folders/10-VDzIqJBare27ko-8X8o_2Rst8DuC36)
 
 ## Phases
 
@@ -64,7 +64,7 @@ Evidence photos: [Khalid Walid photos (Google Drive)](https://drive.google.com/d
 
 **21/10/2026***
 - Built the first cardboard draft of the chest board to test the size and the position of each organ, as shown in figure 1.
-  - Evidence: [Figure 1: First cardboard draft of the chest board](https://drive.google.com/file/d/1pST33l10ySXmggkwMRG4bq8hs1POMR9D/view)
+  - Evidence: [Figure 1: First cardboard draft of the chest board](https://drive.google.com/file/d/1HHRHatz5vM-F9jhbiT-r4-puygx_1IT-/view)
 
 ### Week 6 (25 Oct – 29 Oct 2026)
 
@@ -74,8 +74,8 @@ Evidence photos: [Khalid Walid photos (Google Drive)](https://drive.google.com/d
 **28/10/2026***
 - Chose and bought the marker colours for painting the organ pieces (figure 2).
 - Started building the windpipe piece from recycled cardboard, as shown in figure 3.
-  - Evidence: [Figure 2: Marker colours chosen for painting the organs](https://drive.google.com/file/d/1jabtMGdzdqWR4t66_A5FdYUtDcCNS55P/view)
-  - Evidence: [Figure 3: Windpipe piece during construction](https://drive.google.com/file/d/10eW-hZ_xTb3WN_-FuWuUssQBVJ2_Qn2_/view)
+  - Evidence: [Figure 2: Marker colours chosen for painting the organs](https://drive.google.com/file/d/1mtMF7ysUiBEBXIhRAhAuZdbSOHVKEB4w/view)
+  - Evidence: [Figure 3: Windpipe piece during construction](https://drive.google.com/file/d/1bV4qpuyGPAVacNcZsMFG5QXNovToAT9m/view)
 
 ### Week 7 (1 Nov – 5 Nov 2026)
 
@@ -99,27 +99,27 @@ Evidence photos: [Khalid Walid photos (Google Drive)](https://drive.google.com/d
 **15/11/2026**
 - Painted the lung pieces with glossy paint and drew the bronchi and blood vessels on them, as shown in figure 4.
 - Painted the heart and the diaphragm pieces (figure 5).
-  - Evidence: [Figure 4: Painted right lung piece](https://drive.google.com/file/d/1-tbhUoWp1drGivfr8HdHpIaYd_0L4vGC/view)
-  - Evidence: [Figure 5: Painted heart and diaphragm pieces](https://drive.google.com/file/d/1x86l-GAqHm7xK4bc5GSPGniXkX06TJ86/view)
+  - Evidence: [Figure 4: Painted right lung piece](https://drive.google.com/file/d/1_4WfoIx3Utc-EoWVref4pXCnSdB9itgV/view)
+  - Evidence: [Figure 5: Painted heart and diaphragm pieces](https://drive.google.com/file/d/18W36IKA0he_vHlfmWZH_RV8y0yaSF4bq/view)
 
 **18/11/2026**
 - Measured the five organ zones on the wooden board (figure 6) and glued four ArUco markers in its corners (figure 7).
 - Added a board check to the app that finds the markers, straightens the board and cuts out each zone.
-  - Evidence: [Figure 6: Measuring the organ zones on the wooden board](https://drive.google.com/file/d/1Gjiv1PL6YS6Txbb-MGkTVcbAfnHdx6j-/view)
-  - Evidence: [Figure 7: Board with magnets and ArUco markers](https://drive.google.com/file/d/1-wUzN-AUt-t-KBSbIaufUn9lAbDfPPTZ/view)
+  - Evidence: [Figure 6: Measuring the organ zones on the wooden board](https://drive.google.com/file/d/19MKYoGoC1Zc80gUxH4hnDjdAhYUa7KGM/view)
+  - Evidence: [Figure 7: Board with magnets and ArUco markers](https://drive.google.com/file/d/11UoIPr_F1i1xEjPM3onihSLmDs2MV2yv/view)
 
 **19/11/2026**
 - Collected photo sessions 1 and 2 with the team on the assembled board (figure 8), changing the phone, the lamp and the camera tilt.
 - Organized the photos into 10 categories (figure 9) and checked in the app what the AI sees in each zone (figure 10).
-  - Evidence: [Figure 8: Fully assembled chest board](https://drive.google.com/file/d/1tNK8Ufk2bvs2fm86pVR_vcR0BKFdLQTw/view)
-  - Evidence: [Figure 9: Sample of the photo dataset](https://drive.google.com/file/d/1rvxNYxsXz1N_OGjJcMP6XAUIPL4CMHXY/view)
-  - Evidence: [Figure 10: App showing what the AI sees in each zone](https://drive.google.com/file/d/1iysd-dnx6K-P3BIOpAcCaL96dccCqein/view)
+  - Evidence: [Figure 8: Fully assembled chest board](https://drive.google.com/file/d/1tJu4a-Gkf-mLTE1jFXc984Z-7_N0iCjM/view)
+  - Evidence: [Figure 9: Sample of the photo dataset](https://drive.google.com/file/d/1OYj7MyrtTZ5EDX-28IrBn1BnuLwsNGIx/view)
+  - Evidence: [Figure 10: App showing what the AI sees in each zone](https://drive.google.com/file/d/1i3Wi1mLQ8RoRkKXuDDoKw4nXMbV-ZCGE/view)
 
 **20/11/2026**
 - Chose MobileNetV2 for transfer learning, because training a model from zero needs far more photos than the team had (figures 11 and 12).
 - Trained a small network on the 1,280 features that MobileNetV2 gives for every zone picture.
-  - Evidence: [Figure 11: Image classification pipeline](https://drive.google.com/file/d/1v31yMnv-G5YKXxQMgF9ayQhf0gq0K4t9/view)
-  - Evidence: [Figure 12: What MobileNetV2 sees at each depth](https://drive.google.com/file/d/11mW5MpgvAT6uIaWqetI1xCyaMSynmZaX/view)
+  - Evidence: [Figure 11: Image classification pipeline](https://drive.google.com/file/d/1I-_oBUidT_NDTIlu1VlsQsWNziWvbaBe/view)
+  - Evidence: [Figure 12: What MobileNetV2 sees at each depth](https://drive.google.com/file/d/1qpCF-Ri4iHkN9MgaA0Gz5pXnOKSt6SOG/view)
 
 ### Week 10 (22 Nov – 26 Nov 2026)
 
@@ -130,21 +130,21 @@ Evidence photos: [Khalid Walid photos (Google Drive)](https://drive.google.com/d
 **23/11/2026**
 - Collected session 4 and kept session 5 (40 photos) apart as unseen test data. Set the 80% rule, so unsure zones go to the operator.
 - Wired the Pico W, the slide potentiometer, the XL4015 converter and the servo, and connected the Pico to the tablet over Bluetooth (figures 13, 14 and 15).
-  - Evidence: [Figure 13: Wiring the Raspberry Pi Pico W](https://drive.google.com/file/d/1NKAUmg-NMUvgTuYqjp59hgsZSY0obr7M/view)
-  - Evidence: [Figure 14: Slide potentiometer and XL4015 buck converter](https://drive.google.com/file/d/1DPQPhHuiVEyBrqKZfBBmJpz_4V7VFVoj/view)
-  - Evidence: [Figure 15: Testing the MG996R servo](https://drive.google.com/file/d/1tudplOf8kdmsZk0rmfRnMNa6DZT6MPXW/view)
+  - Evidence: [Figure 13: Wiring the Raspberry Pi Pico W](https://drive.google.com/file/d/1gSQMH8vZc-27Onr9Oruh8WmO_EaivXwz/view)
+  - Evidence: [Figure 14: Slide potentiometer and XL4015 buck converter](https://drive.google.com/file/d/1EW2zDkd321qPTJ32S524qZsDdiU-9mlO/view)
+  - Evidence: [Figure 15: Testing the MG996R servo](https://drive.google.com/file/d/1tf4l7dkahX1eCBCG9JZog1NJkhwFbKXy/view)
 
 **24/11/2026**
 - Made the camera wait for a still board and stop the student's clock when a corner marker is covered.
 - Built the first breathing belt from a strap, a cord and a rubber band, as shown in figure 16.
-  - Evidence: [Figure 16: Breathing belt worn on the abdomen](https://drive.google.com/file/d/18okyRXGd-oBciwHjxqcjWHIwEBIQB_XA/view)
+  - Evidence: [Figure 16: Breathing belt worn on the abdomen](https://drive.google.com/file/d/11jQH-bgSyVzbekK2WtVgNNpH9fghCaVc/view)
 
 ### Week 11 (29 Nov – 3 Dec 2026)
 
 **29/11/2026**
 - Recorded a heart-rate pilot with the MAX30100 and analysed it in RStudio against pulses counted by hand (figure 17).
 - Finalized the four design requirements of the project with the team.
-  - Evidence: [Figure 17: Analysing heart sensor data in RStudio](https://drive.google.com/file/d/11b1VOMmk7oDURnCZNpUZlSror69UB-Sm/view)
+  - Evidence: [Figure 17: Analysing heart sensor data in RStudio](https://drive.google.com/file/d/1iy8JyI8x9VZ34KkBEDIrl8Rdrbt0cZ4s/view)
 
 **30/11/2026**
 - Prepared the data collection: printable recording sheets, a phone page for the reading and graph questions, and the SUS questionnaire.
@@ -152,7 +152,7 @@ Evidence photos: [Khalid Walid photos (Google Drive)](https://drive.google.com/d
 **1/12/2026**
 - Built the belt test page, which labels every breath as belly or chest from one abdomen belt after three practice breaths (figure 18).
 - Made the analysis figures: what MobileNetV2 sees, the clusters of the 10 categories, the confidence plot and the heart-rate steps.
-  - Evidence: [Figure 18: Belt test labelling each breath](https://drive.google.com/file/d/14dt0cY7yXoriQ-6SdIt6_KJbPKfngj_a/view)
+  - Evidence: [Figure 18: Belt test labelling each breath](https://drive.google.com/file/d/1RLPlq8ZFOfLsZMvk5_efLhJfBiNS1akO/view)
 
 **2/12/2026**
 - Made the classifier results table, the circuit diagram and the new Two Lungs title banner for the poster.
@@ -160,11 +160,11 @@ Evidence photos: [Khalid Walid photos (Google Drive)](https://drive.google.com/d
 **3/12/2026**
 - Designed the materials table with a photo of every component, as shown in figure 19.
 - Wrote the analysis, the conclusions and the recommendation sections, and made the learning outcomes table.
-  - Evidence: [Figure 19: Materials table design](https://drive.google.com/file/d/1s882P1CREBmJ5awxcVwbz0J33j-3YgZo/view)
+  - Evidence: [Figure 19: Materials table design](https://drive.google.com/file/d/1R-_SYWXQ3xAY4C1R_xK4lceUxBKgaWIv/view)
 
 ### Week 12 (6 Dec – 10 Dec 2026)
 
 **6/12/2026**
 - Revised the abstract, the results and the learning outcomes, and finalized the design of the poster (figure 20).
 - Organized the evidence photos and wrote the logbook.
-  - Evidence: [Figure 20: Final Two Lungs poster](https://drive.google.com/file/d/1pb5Rc5lt65S3aPWkaSFgCQaPVeFiTHkx/view)
+  - Evidence: [Figure 20: Final Two Lungs poster](https://drive.google.com/file/d/1lBxQwZEExBrETlhgb2jxrEQ-U02QXp2O/view)
