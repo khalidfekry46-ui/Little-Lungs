@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f3a73">
+<title>Little Lungs Recorder</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  :root { --ink: #16213a; --muted: #5b6578; --line: #d3d8e2; --bg: #f4f6fa; --card: #ffffff; --blue: #1f5fd6; --blue-bg: #e7efff; --red: #c62828; --red-bg: #fdeaea; --green: #1b7d3a; --green-bg: #e6f5ea; --amber: #8a5a00; --amber-bg: #fff3d9; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ink: #e8ecf3; --muted: #a4adbd; --line: #343d4f; --bg: #0f141d; --card: #171e2b; --blue: #7aa6ff; --blue-bg: #1c2a45; --red: #ff8a80; --red-bg: #3a1c1c; --green: #7bd28f; --green-bg: #17331f; --amber: #f1c36b; --amber-bg: #3a2e14; } }
+  :root[data-theme="dark"] { --ink: #e8ecf3; --muted: #a4adbd; --line: #343d4f; --bg: #0f141d; --card: #171e2b; --blue: #7aa6ff; --blue-bg: #1c2a45; --red: #ff8a80; --red-bg: #3a1c1c; --green: #7bd28f; --green-bg: #17331f; --amber: #f1c36b; --amber-bg: #3a2e14; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--card); border-bottom: 1px solid var(--line); padding: 10px 16px; display: flex; align-items: center; gap: 10px; }
+  header h1 { font-size: 17px; margin: 0; flex: 1; }
+  main { padding: 12px 16px 120px; max-width: 640px; margin: 0 auto; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin: 0 0 12px; }
+  .card h2 { font-size: 15px; margin: 0 0 8px; }
+  .card h3 { font-size: 13px; margin: 10px 0 4px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border: 1.5px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 8px 13px; font: inherit; font-size: 15px; min-height: 40px; cursor: pointer; }
+  .chip.on { border-color: var(--blue); background: var(--blue-bg); color: var(--blue); font-weight: 650; }
+  .chip.on.good { border-color: var(--green); background: var(--green-bg); color: var(--green); }
+  .chip.on.bad { border-color: var(--red); background: var(--red-bg); color: var(--red); }
+  .chip.on.warn { border-color: var(--amber); background: var(--amber-bg); color: var(--amber); }
+  .chip.small { padding: 6px 10px; min-height: 34px; font-size: 14px; }
+  label.f { display: block; margin: 6px 0; }
+  label.f span { display: block; font-size: 13px; color: var(--muted); margin-bottom: 3px; }
+  input[type=text], input[type=url], input[type=password], textarea { width: 100%; font: inherit; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); }
+  textarea { min-height: 64px; }
+  .btn { font: inherit; font-weight: 650; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); border-radius: 12px; padding: 11px 16px; min-height: 44px; cursor: pointer; }
+  .btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .btn.danger { color: var(--red); border-color: var(--red); }
+  .btn.ghost { border-color: transparent; background: transparent; padding: 8px 10px; }
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line); padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); display: flex; gap: 8px; justify-content: center; z-index: 5; }
+  .bar .btn { flex: 1; max-width: 300px; }
+  .item { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); cursor: pointer; }
+  .item:first-of-type { border-top: 0; }
+  .item .code { font-weight: 700; min-width: 72px; }
+  .item .who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tag { font-size: 12px; border-radius: 999px; padding: 2px 8px; border: 1px solid var(--line); white-space: nowrap; }
+  .tag.ok { color: var(--green); border-color: var(--green); }
+  .tag.wait { color: var(--amber); border-color: var(--amber); }
+  .try { border-left: 3px solid var(--line); padding-left: 10px; margin: 8px 0; }
+  .try .lbl { font-size: 13px; color: var(--muted); margin: 6px 0 3px; }
+  .piece { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
+  .piece:first-of-type { border-top: 0; margin-top: 0; padding-top: 0; }
+  .ptitle { font-weight: 700; margin-bottom: 6px; }
+  .prob { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin: 8px 0; }
+  .grid { display: grid; grid-template-columns: 92px 1fr; gap: 6px 10px; align-items: center; }
+  .toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-size: 14px; z-index: 9; max-width: 90vw; }
+  .warnbox { border: 1.5px solid var(--amber); background: var(--amber-bg); color: var(--ink); border-radius: 10px; padding: 8px 10px; font-size: 14px; }
+</style>
+</head>
+<body>
+<header><h1 id="title">Little Lungs Recorder</h1><button class="btn ghost" id="setBtn" type="button">Settings</button></header>
+<main id="main"></main>
+<div class="bar" id="bar"></div>
+<script>
+/* Little Lungs recorder page. Separate from the test app: its own page, its own storage on this phone.
+   Records what the recorder really sees, autosaves every tap, and sends one row per student to the
+   "Recorder" tab of the project's Google Sheet (same Apps Script link and sync key as the tablet). */
+const ORGANS = [['heart', 'Heart'], ['windpipe', 'Windpipe'], ['diaphragm', 'Diaphragm'], ['rlung', 'Right lung'], ['llung', 'Left lung']];
+const REASONS = [['zone', 'Wrong zone'], ['flipped', 'Flipped'], ['upside', 'Upside down'], ['partial', 'Partly outside'], ['other', 'Other piece']];
+const KEY = 'll-recorder-v1', CFG = 'll-recorder-cfg';
+const $ = (t, a = {}, ...kids) => { const e = document.createElement(t); for (const [k, v] of Object.entries(a || {})) { if (k === 'on') Object.entries(v).forEach(([ev, f]) => e.addEventListener(ev, f)); else if (k === 'class') e.className = v; else if (v != null && v !== false) e.setAttribute(k, v === true ? '' : v); } kids.flat().forEach(c => c != null && e.append(c.nodeType ? c : document.createTextNode(c))); return e; };
+const set = (el, ...kids) => el.replaceChildren(...kids.flat().filter(k => k != null && k !== '' && k !== false));
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { toast('Could not save on this phone: ' + e.message); return false; } };
+let recs = load(KEY, []);
+let cfg = load(CFG, { url: '', key: '', recorder: '' });
+let current = null;
+function toast(t) { const d = $('div', { class: 'toast' }, t); document.body.append(d); setTimeout(() => d.remove(), 2600); }
+const nowTime = () => new Date().toTimeString().slice(0, 5);
+const today = () => new Date().toISOString().slice(0, 10);
+const blankTry = () => ({ really: '', reason: '', station: '' });
+function newRec() {
+  return { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), student_code: '', name: '', grade: '', prep: '', recorder: cfg.recorder || '', date: today(), start: nowTime(),
+    pieces: Array.from({ length: 5 }, () => ({ organ: '', t1: blankTry(), hint: blankTry() })), build_reached: '', build: Object.fromEntries(ORGANS.map(([k]) => [k, { really: '', station: '' }])),
+    t2: { graph: '', read1: '', read2: '', sus: '' }, problems: [], end: '', in_review: false, updated_at: '', synced_at: '' };
+}
+function save() { if (!current) return; current.updated_at = new Date().toISOString(); const i = recs.findIndex(r => r.id === current.id); if (i < 0) recs.unshift(current); else recs[i] = current; store(KEY, recs); }
+
+/* A row of choice chips bound to obj[field]; tapping the chosen one again clears it */
+function chips(obj, field, options, onChange, cls = '') {
+  const wrap = $('div', { class: 'chips' });
+  const draw = () => wrap.replaceChildren(...options.map(([v, label, tone]) => $('button', { type: 'button', class: `chip ${cls} ${obj[field] === v ? 'on ' + (tone || '') : ''}`, 'aria-pressed': obj[field] === v ? 'true' : 'false',
+    on: { click: () => { obj[field] = obj[field] === v ? '' : v; save(); draw(); if (onChange) onChange(); } } }, label)));
+  draw();
+  return wrap;
+}
+
+/* ---------------- List of students ---------------- */
+function list() {
+  current = null;
+  document.getElementById('title').textContent = 'Little Lungs Recorder';
+  const m = document.getElementById('main');
+  const waiting = recs.filter(r => !r.synced_at || r.synced_at < r.updated_at).length;
+  const setup = !cfg.url ? $('div', { class: 'card warnbox' }, 'Open Settings once and paste the cloud link and sync key (the same ones as on the tablet). Until then, records stay on this phone only.') : null;
+  set(m, setup || '',
+    $('div', { class: 'card' }, $('h2', null, `Students (${recs.length})`),
+      recs.length ? recs.map(r => $('div', { class: 'item', on: { click: () => edit(r.id) } },
+        $('span', { class: 'code' }, r.student_code || 'no code'), $('span', { class: 'who' }, [r.name, r.grade].filter(Boolean).join(', ') || $('span', { class: 'muted' }, r.date)),
+        $('span', { class: 'tag ' + (r.synced_at && r.synced_at >= r.updated_at ? 'ok' : 'wait') }, r.synced_at && r.synced_at >= r.updated_at ? 'Sent' : 'Not sent'))) : $('p', { class: 'muted' }, 'No students yet. Tap New student when the operator starts a session.')),
+    $('p', { class: 'muted' }, 'Everything is saved on this phone after every tap, even without internet. "Send" puts it in the Recorder tab of the Google Sheet.'));
+  set(document.getElementById('bar'), 
+    $('button', { class: 'btn primary', type: 'button', on: { click: () => { current = newRec(); save(); edit(current.id); } } }, 'New student'),
+    waiting ? $('button', { class: 'btn', type: 'button', on: { click: sendAll } }, `Send ${waiting}`) : null);
+}
+
+/* ---------------- One student ---------------- */
+function edit(id) {
+  current = recs.find(r => r.id === id);
+  if (!current) return list();
+  const r = current;
+  document.getElementById('title').textContent = r.student_code || 'New student';
+  const m = document.getElementById('main');
+  const code = $('input', { type: 'text', inputmode: 'text', autocapitalize: 'characters', placeholder: 'e.g. MP-014', style: 'text-transform:uppercase', value: r.student_code, on: { input: e => { r.student_code = e.target.value.trim().toUpperCase(); document.getElementById('title').textContent = r.student_code || 'New student'; save(); } } });
+  const name = $('input', { type: 'text', autocomplete: 'off', placeholder: 'Optional', value: r.name, on: { input: e => { r.name = e.target.value; save(); } } });
+  const rec = $('input', { type: 'text', autocomplete: 'off', value: r.recorder, on: { input: e => { r.recorder = e.target.value; cfg.recorder = r.recorder; store(CFG, cfg); save(); } } });
+
+  const pieceBox = $('div');
+  const drawPieces = () => set(pieceBox, ...r.pieces.map((p, i) => {
+    const tryBlock = (t, label) => $('div', { class: 'try' }, $('div', { class: 'lbl' }, label + ': what the student really did'),
+      chips(t, 'really', [['right', 'Right', 'good'], ['wrong', 'Wrong', 'bad'], ['none', 'No answer', 'warn']], drawPieces),
+      t.really === 'wrong' ? [$('div', { class: 'lbl' }, 'Why wrong'), chips(t, 'reason', REASONS, null, 'small')] : null,
+      $('div', { class: 'lbl' }, label + ': the station said'),
+      chips(t, 'station', [['correct', 'Correct'], ['wrong', 'Wrong'], ['asked', 'Asked the operator']], drawPieces));
+    const hintShown = p.t1.station === 'wrong' || p.t1.station === 'asked' || p.hint.really || p.hint.station;
+    return $('div', { class: 'piece' }, $('div', { class: 'ptitle' }, `Piece ${i + 1}`),
+      $('div', { class: 'lbl muted' }, 'Organ the station asked for'), chips(p, 'organ', ORGANS, null, 'small'),
+      tryBlock(p.t1, 'First try'),
+      hintShown ? tryBlock(p.hint, 'After the hint') : $('p', { class: 'muted' }, 'A second try (after a hint) appears here if the station says Wrong or asks the operator.'));
+  }));
+  drawPieces();
+
+  const buildBox = $('div');
+  const drawBuild = () => set(buildBox, 
+    chips(r, 'build_reached', [['yes', 'Reached the full build'], ['no', 'Did not reach it']], drawBuild),
+    r.build_reached === 'yes' ? $('div', { class: 'grid', style: 'margin-top:8px' }, ORGANS.flatMap(([k, label]) => [
+      $('strong', null, label),
+      $('div', null, $('div', { class: 'muted' }, 'Really'), chips(r.build[k], 'really', [['right', 'Right', 'good'], ['wrong', 'Wrong', 'bad']], null, 'small'),
+        $('div', { class: 'muted', style: 'margin-top:4px' }, 'Station'), chips(r.build[k], 'station', [['correct', 'Correct'], ['wrong', 'Wrong'], ['unsure', 'Could not check']], null, 'small'))])) : null);
+  drawBuild();
+
+  const probBox = $('div');
+  const drawProbs = () => set(probBox, ...r.problems.map((p, i) => $('div', { class: 'prob' },
+    $('div', { class: 'row' }, $('strong', null, p.time), $('span', { class: 'muted', style: 'flex:1' }, ''), $('button', { class: 'btn ghost', type: 'button', on: { click: () => { r.problems.splice(i, 1); save(); drawProbs(); } } }, 'Remove')),
+    $('label', { class: 'f' }, $('span', null, 'What happened'), $('textarea', { on: { input: e => { p.what = e.target.value; save(); } } }, p.what)),
+    $('label', { class: 'f' }, $('span', null, 'Part affected'), chips(p, 'part', [['t1', 'Task 1 piece'], ['build', 'Full build'], ['graph', 'Graph questions'], ['reading', 'Reading'], ['sus', 'Questionnaire'], ['whole', 'Whole session']], null, 'small')),
+    $('label', { class: 'f' }, $('span', null, 'Technical problem? (something outside the student went wrong)'), chips(p, 'technical', [['yes', 'Yes', 'warn'], ['no', 'No']], null, 'small')))),
+    $('button', { class: 'btn', type: 'button', on: { click: () => { r.problems.push({ time: nowTime(), what: '', part: '', technical: '' }); save(); drawProbs(); } } }, '+ Add a problem (time is filled in)'));
+  drawProbs();
+
+  const review = $('input', { type: 'checkbox' });
+  review.checked = !!r.in_review;
+  review.addEventListener('change', () => { r.in_review = review.checked; save(); });
+  set(m, 
+    $('div', { class: 'card' }, $('h2', null, 'Student'),
+      $('label', { class: 'f' }, $('span', null, 'Student code (shown on the operator checklist, e.g. MP-014)'), code),
+      $('label', { class: 'f' }, $('span', null, 'Name'), name),
+      $('div', { class: 'f' }, $('span', { class: 'muted' }, 'Grade'), chips(r, 'grade', ['G8', 'G9', 'G10', 'G11', 'G12'].map(g => [g, g]))),
+      $('div', { class: 'f' }, $('span', { class: 'muted' }, 'Prep group'), chips(r, 'prep', [['prep', 'Prep'], ['none', 'No Prep']])),
+      $('label', { class: 'f' }, $('span', null, 'Recorder'), rec),
+      $('p', { class: 'muted' }, `Date ${r.date}, started ${r.start}`)),
+    $('div', { class: 'card' }, $('h2', null, 'Task 1, Part A: one piece at a time'), $('p', { class: 'muted' }, 'Judge by looking at the board, not at the screen. Right = right piece, right zone, right way up. No answer = time ran out.'), pieceBox),
+    $('div', { class: 'card' }, $('h2', null, 'Task 1, Part B: full build'), buildBox),
+    $('div', { class: 'card' }, $('h2', null, 'Task 2 and questionnaire'),
+      $('h3', null, 'Graph questions'), chips(r.t2, 'graph', [['done', 'Finished', 'good'], ['not', 'Not finished', 'warn']]),
+      $('h3', null, 'Reading passage 1'), chips(r.t2, 'read1', [['done', 'Finished', 'good'], ['timeout', 'Time ran out', 'warn']]),
+      $('h3', null, 'Reading passage 2'), chips(r.t2, 'read2', [['done', 'Finished', 'good'], ['timeout', 'Time ran out', 'warn']]),
+      $('h3', null, 'Usability questionnaire'), chips(r.t2, 'sus', [['done', 'Finished', 'good'], ['not', 'Not finished', 'warn']])),
+    $('div', { class: 'card' }, $('h2', null, 'Problems'), probBox),
+    $('div', { class: 'card' }, $('h2', null, 'End'),
+      chips(r, 'end', [['completed', 'Completed', 'good'], ['early', 'Ended early', 'warn'], ['problem', 'Had a problem', 'bad']]),
+      $('label', { class: 'row', style: 'margin-top:10px' }, review, $('span', null, 'Entered in Review on the tablet')),
+      $('div', { class: 'row', style: 'margin-top:12px' }, $('button', { class: 'btn danger', type: 'button', on: { click: () => { if (confirm(`Delete ${r.student_code || 'this student'} from this phone? (Rows already in the Sheet stay there.)`)) { recs = recs.filter(x => x.id !== r.id); store(KEY, recs); list(); } } } }, 'Delete from this phone'))));
+  set(document.getElementById('bar'), 
+    $('button', { class: 'btn', type: 'button', on: { click: list } }, 'All students'),
+    $('button', { class: 'btn primary', type: 'button', on: { click: () => sendOne(r) } }, 'Send to Sheet'));
+  window.scrollTo(0, 0);
+}
+
+/* ---------------- Sending: one row per student in the Recorder tab ---------------- */
+function flat(r) {
+  const o = { session_id: 'REC-' + r.id, student_code: r.student_code, name: r.name, grade: r.grade, prep_group: r.prep, recorder: r.recorder, date: r.date, start_time: r.start };
+  r.pieces.forEach((p, i) => {
+    const n = `p${i + 1}`;
+    o[`${n}_organ`] = p.organ;
+    for (const [t, key] of [['try1', 't1'], ['hint', 'hint']]) { o[`${n}_${t}_really`] = p[key].really; o[`${n}_${t}_reason`] = p[key].reason; o[`${n}_${t}_station`] = p[key].station; }
+  });
+  o.build_reached = r.build_reached;
+  ORGANS.forEach(([k]) => { o[`build_${k}_really`] = r.build[k].really; o[`build_${k}_station`] = r.build[k].station; });
+  Object.assign(o, { graph: r.t2.graph, reading1: r.t2.read1, reading2: r.t2.read2, sus: r.t2.sus,
+    problems: r.problems.map(p => `${p.time} [${p.part || '?'}${p.technical === 'yes' ? ', technical' : ''}] ${p.what}`).join(' | '),
+    technical_problems: r.problems.filter(p => p.technical === 'yes').length, end_status: r.end, entered_in_review: !!r.in_review, updated_at: r.updated_at });
+  return o;
+}
+async function post(r) {
+  const res = await fetch(cfg.url, { method: 'POST', body: JSON.stringify({ key: cfg.key, session_id: 'REC-' + r.id, tables: { Recorder: [flat(r)] } }) });
+  const j = await res.json();
+  if (!j.ok) throw new Error(j.error || 'refused');
+}
+async function sendOne(r) {
+  if (!cfg.url) return settings();
+  if (!r.student_code) { toast('Type the student code first.'); return; }
+  try { const at = new Date().toISOString(); await post(r); r.synced_at = at > r.updated_at ? at : r.updated_at; store(KEY, recs); toast(`${r.student_code} sent to the Sheet.`); }
+  catch (e) { toast(navigator.onLine ? 'Not sent: ' + e.message + '. It is still saved on this phone.' : 'No internet. Saved on this phone; send later.'); }
+}
+async function sendAll() {
+  if (!cfg.url) return settings();
+  let ok = 0, fail = 0;
+  for (const r of recs.filter(x => (!x.synced_at || x.synced_at < x.updated_at) && x.student_code)) {
+    try { const at = new Date().toISOString(); await post(r); r.synced_at = at > r.updated_at ? at : r.updated_at; ok++; } catch (e) { fail++; }
+  }
+  store(KEY, recs);
+  toast(fail ? `${ok} sent, ${fail} not sent. They stay on this phone.` : `${ok} sent to the Sheet.`);
+  list();
+}
+
+/* ---------------- Settings ---------------- */
+function settings() {
+  current = null;
+  document.getElementById('title').textContent = 'Settings';
+  const url = $('input', { type: 'url', placeholder: 'https://script.google.com/macros/s/.../exec', value: cfg.url });
+  const key = $('input', { type: 'text', autocomplete: 'off', value: cfg.key });
+  const who = $('input', { type: 'text', autocomplete: 'off', value: cfg.recorder });
+  const out = $('p', { class: 'muted' });
+  const test = async () => {
+    const u = url.value.trim();
+    if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)) { out.textContent = 'The link should start with https://script.google.com/ and end with /exec.'; return; }
+    out.textContent = 'Testing...';
+    try { const j = await (await fetch(`${u}?action=ping&key=${encodeURIComponent(key.value.trim())}`)).json();
+      out.textContent = j.ok ? 'Connected. Tap Save.' : (j.error === 'Wrong sync key' ? 'The sync key does not match the one in the script.' : 'The Sheet answered: ' + (j.error || 'not ok'));
+    } catch (e) { out.textContent = navigator.onLine ? 'No answer from the link. Use the same link as the tablet (Settings > Cloud link).' : 'This phone is offline.'; }
+  };
+  set(document.getElementById('main'), $('div', { class: 'card' }, $('h2', null, 'Cloud'),
+    $('p', { class: 'muted' }, 'Use the same cloud link and sync key as on the tablet (Management > Settings > Cloud). The script must be the latest version, which has the Recorder tab.'),
+    $('label', { class: 'f' }, $('span', null, 'Cloud link'), url), $('label', { class: 'f' }, $('span', null, 'Sync key'), key),
+    $('label', { class: 'f' }, $('span', null, 'Your name (recorder)'), who), out,
+    $('div', { class: 'row' }, $('button', { class: 'btn', type: 'button', on: { click: test } }, 'Test'))),
+    $('div', { class: 'card' }, $('h2', null, 'Backup'), $('p', { class: 'muted' }, 'Downloads every student on this phone as a spreadsheet file.'),
+      $('button', { class: 'btn', type: 'button', on: { click: () => {
+        const rows = recs.map(flat); if (!rows.length) return toast('Nothing to download yet.');
+        const cols = [...new Set(rows.flatMap(Object.keys))];
+        const esc = v => { const t = v == null ? '' : String(v); return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+        const csv = [cols.join(','), ...rows.map(r => cols.map(c => esc(r[c])).join(','))].join('\n');
+        const a = $('a', { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv' })), download: `recorder-${today()}.csv` }); document.body.append(a); a.click(); a.remove();
+      } } }, 'Download all as CSV')));
+  set(document.getElementById('bar'), 
+    $('button', { class: 'btn', type: 'button', on: { click: list } }, 'Back'),
+    $('button', { class: 'btn primary', type: 'button', on: { click: () => { cfg = { url: url.value.trim(), key: key.value.trim(), recorder: who.value.trim() }; store(CFG, cfg); toast('Saved.'); list(); } } }, 'Save'));
+}
+
+document.getElementById('setBtn').addEventListener('click', settings);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+list();
+</script>
+</body>
+</html>
