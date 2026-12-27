@@ -15,6 +15,7 @@ S.ui = (() => {
      title and lead are bold, body (text) is regular. center puts everything in the middle.
      verity: 'big' shows her above the words, 'side' beside them. visual fills a right-hand column. */
   let stage = null;
+  const uiExit = { fn: null }; /* evaluator test: a Leave button on every page */
   let unMain = null;
   function copyBlock({ title, lead, text }) {
     return h('div', { class: 'copy' },
@@ -22,7 +23,7 @@ S.ui = (() => {
       lead ? h('p', { class: 'lead' }, lead) : null,
       text ? h('p', { class: 'body' }, text) : null);
   }
-  function studentPage({ code, progress, title, lead, text, clip, visual, center, verity, extraLeft, layout }) {
+  function studentPage({ code, progress, title, lead, text, clip, visual, center, verity, extraLeft, layout, steps }) {
     if (unMain) unMain();
     const replayBtn = h('button', { class: 'replay', type: 'button', onclick: () => S.audio.replay(), 'aria-label': 'Replay the instruction' }, icon.replay(), h('span', null, 'Replay'));
     const clock = h('div', { class: 'clock', 'aria-live': 'off' });
@@ -39,7 +40,8 @@ S.ui = (() => {
       : [left, visual ? h('aside', { class: 'visual' }, visual) : null];
     stage = h('div', { class: 'stage' },
       h('div', { class: 'timebar' }, bar),
-      h('header', { class: 'sbar' }, brand, h('div', { class: 'progress' }, progress || ''), clock, replayBtn),
+      h('header', { class: 'sbar' }, brand, h('div', { class: 'progress' }, progress || '', steps ? h('span', { class: 'steps', 'aria-hidden': 'true' }, Array.from({ length: steps.of }, (_, i) => h('i', { class: i < steps.n - 1 ? 'done' : i === steps.n - 1 ? 'on' : '' }))) : null), clock, replayBtn,
+        uiExit.fn ? h('button', { class: 'btn small', type: 'button', onclick: () => uiExit.fn() }, 'Leave') : null),
       h('main', { class: 'sheet' }, body),
       h('footer', { class: 'folio' }, code || ''));
     if (stacked) stage.classList.add('stacked');
@@ -254,7 +256,7 @@ S.ui = (() => {
     target: null,
     mount() {
       const st = S.settings.get();
-      if (st.visionMode !== 'sim' && st.picoMode !== 'sim') { if (this.el) this.el.remove(); this.el = null; return; }
+      if (st.visionMode !== 'sim' && (st.picoMode !== 'sim' || uiExit.fn)) { /* the evaluator test never uses the Pico */ if (this.el) this.el.remove(); this.el = null; return; }
       if (this.el && document.body.contains(this.el)) return;
       const btn = (label, fn) => h('button', { type: 'button', class: 'mini', onclick: fn }, label);
       const auto = h('input', { type: 'checkbox', id: 'simauto' });
@@ -275,5 +277,5 @@ S.ui = (() => {
     setTarget(t) { this.target = t; }
   };
 
-  return { studentPage, setTimer, choose, button, modal, askPin, askManagePin, setupPin, pinSaved, confirmBox, toast, traceChart, legend, liveHr, simPanel, icon, root };
+  return { studentPage, setTimer, choose, button, modal, askPin, askManagePin, setupPin, pinSaved, confirmBox, toast, traceChart, legend, liveHr, simPanel, icon, root, set exit(fn) { uiExit.fn = fn; } };
 })();

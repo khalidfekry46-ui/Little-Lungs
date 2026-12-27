@@ -79,7 +79,7 @@ S.admin = (() => {
   /* A session with no end was cut off (tablet off, page reloaded, app crashed). The operator keeps its finished parts or deletes it. */
   async function rescueBanner(box) {
     const running = S.test.session && S.test.session.id;
-    const open = ((await S.store.sessions()) || []).filter(x => !x.end && !x.demo && x.id !== running);
+    const open = ((await S.store.sessions()) || []).filter(x => !x.end && !x.demo && !(x.mode && x.mode.quick) && x.id !== running);
     box.replaceChildren(...open.map(x => {
       const ev = (x.operator.events || []).map(e => e.t).filter(Boolean).sort();
       const last = ev[ev.length - 1] || x.started_at;
@@ -127,11 +127,15 @@ S.admin = (() => {
       h('section', { class: 'hero' },
         message ? h('p', { class: 'notice' }, message) : null,
         rescue,
-        S.art.homeScene(),
-        h('h1', null, 'Little Lungs'),
-        h('p', { class: 'tag' }, 'Smart Anatomy Test'),
-        h('button', { class: 'btn primary huge', type: 'button', onclick: () => stationCheck() }, 'Start the test'),
-        h('p', { class: 'muted small' }, 'The operator runs a quick station check first.')),
+        h('div', { class: 'hero-words' },
+          h('h1', null, 'Little Lungs'),
+          h('p', { class: 'tag' }, 'Smart Anatomy Test'),
+          h('button', { class: 'btn primary huge', type: 'button', onclick: () => stationCheck() }, 'Start the test'),
+          h('p', { class: 'muted small' }, 'The operator runs a quick station check first.'),
+          h('div', { class: 'ways' },
+            h('button', { class: 'way', type: 'button', onclick: () => S.tour.open() }, h('strong', null, 'Walkthrough'), h('span', null, 'See the whole test, from Prep to the score')),
+            h('button', { class: 'way', type: 'button', onclick: () => S.test.start(null, { quick: true }) }, h('strong', null, 'Evaluator test'), h('span', null, 'Two pieces in about one minute, with live AI readings')))),
+        S.art.homeScene()),
       h('section', { class: 'about' },
         h('h2', null, 'About the test'),
         h('p', null, 'Little Lungs checks what you know about the chest and how you breathe. Verity, the pink assistant, reads every instruction aloud. Tap her or the Replay button to hear it again.'),
@@ -206,7 +210,7 @@ S.admin = (() => {
     const list = await S.store.sessions();
     const real = list.filter(x => !x.demo);
     const pending = await S.sync.pendingCount();
-    const needGt = real.filter(x => x.end && S.isSimulated(x) === false).filter(x => { const r = S.reviewStatus(x); return r.placements[0] < r.placements[1] || r.breaths[0] < r.breaths[1] || !r.hr; }).length;
+    const needGt = real.filter(x => x.end && !(x.mode && x.mode.quick) && S.isSimulated(x) === false).filter(x => { const r = S.reviewStatus(x); return r.placements[0] < r.placements[1] || r.breaths[0] < r.breaths[1] || !r.hr; }).length;
     const st = S.settings.get();
     const syncMsg = h('span', { class: 'muted' });
     const content = h('div', { class: 'home' },

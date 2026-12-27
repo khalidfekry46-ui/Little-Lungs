@@ -156,6 +156,16 @@ S.sync = (() => {
         s.sync.live_fails = (s.sync.live_fails || 0) + 1;
       } finally { busy = false; }
     }
+    /* Send what is new right now and say how long the Sheet took to confirm it (evaluator test) */
+    async function flush() {
+      const t0 = performance.now();
+      if (!st().syncUrl) return { ok: false, why: 'No cloud link in Settings' };
+      if (!navigator.onLine) return { ok: false, why: 'Offline, saved on the tablet' };
+      while (busy) await S.util.realSleep(50);
+      const before = lastOk;
+      await tick();
+      return lastOk !== before ? { ok: true, ms: performance.now() - t0 } : { ok: false, why: 'Upload failed, saved on the tablet' };
+    }
     function start(fn, everyMs = 10000) {
       stop();
       getS = fn;
@@ -163,7 +173,7 @@ S.sync = (() => {
       timer = setInterval(tick, everyMs);
     }
     function stop() { clearInterval(timer); timer = null; getS = null; }
-    return { start, stop, tick, state: () => ({ running: !!timer, lastOk, lastErr }) };
+    return { start, stop, tick, flush, state: () => ({ running: !!timer, lastOk, lastErr }) };
   })();
 
   return { session, prep, all, pendingCount, needsUpload, exportAll, photo, remove, startAuto, live };

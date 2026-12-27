@@ -13,7 +13,7 @@ S.score = function (session) {
   const items = t1.items.filter(ok);
   const build = t1.build && ok(t1.build) ? t1.build : null;
   const aRaw = items.reduce((t, i) => t + (i.points || 0), 0) + ((build && t1.qualified !== false && build.points) || 0);
-  const aMax = !S.anatomyRan(session) ? 0 : S.ANATOMY_MAX - t1.items.filter(i => !ok(i)).reduce((t, i) => t + S.ITEM_MAX[i.n - 1], 0) - (t1.build && !ok(t1.build) ? 5 : 0);
+  const aMax = session.mode && session.mode.quick ? items.reduce((t, i) => t + (i.level || 0), 0) : !S.anatomyRan(session) ? 0 : S.ANATOMY_MAX - t1.items.filter(i => !ok(i)).reduce((t, i) => t + S.ITEM_MAX[i.n - 1], 0) - (t1.build && !ok(t1.build) ? 5 : 0);
   const trialPts = (t2.trials || []).reduce((t, tr) => t + (tr.points || 0), 0);
   const graphAns = (t2.answers || []).filter(a => String(a.qid).startsWith('B'));
   const ansPts = graphAns.filter(ok).reduce((t, a) => t + (a.correct ? 1 : 0), 0);
@@ -31,11 +31,11 @@ S.score = function (session) {
   return { anatomy_raw: aRaw, anatomy_max: aMax, anatomy, reading_raw: rd, reading_points: +readPts.toFixed(2), breathing_raw: bRaw, breathing_max: bMax, breathing, total, label: lab[1], label_clip: lab[2] };
 };
 
-S.newSession = function () {
+S.newSession = function ({ quick } = {}) {
   const st = S.settings.get();
   const seq = st.nextSeq || 1;
-  S.settings.save({ nextSeq: seq + 1 });
-  const code = `${st.deviceCode}-${S.util.pad(seq, 3)}`;
+  if (!quick) S.settings.save({ nextSeq: seq + 1 }); /* an evaluator test does not use up a student number */
+  const code = quick ? `${st.deviceCode}-EVAL` : `${st.deviceCode}-${S.util.pad(seq, 3)}`;
   return {
     id: `${st.deviceCode}-${S.util.stamp()}-${S.util.rand4()}`,
     app_version: S.APP_VERSION,
@@ -145,6 +145,7 @@ S.flatten = function (s) {
     graph_questions: (s.t2.answers || []).filter(a => String(a.qid).startsWith('B') && !a.void).length,
     technical_voids: S.voidCount(s)
   });
+  if (s.mode.quick) sessions[0].evaluator_test = true; /* only on these rows, so older sessions are not uploaded again */
   /* DR4: one row per SUS sentence */
   const sus = s.sus && s.sus.answers ? s.sus.answers.map((v, i) => ({ ...base, simulated, item: i + 1, statement: S.SUS[i], answer: v, positive: i % 2 === 0, void: !!s.sus.void, void_reason: s.sus.void ? s.sus.void.reason : '' })) : [];
   /* DR3: how long live rows took to be stored in the Sheet (tablet clock, from the event to the Sheet's reply) */

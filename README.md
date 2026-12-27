@@ -119,6 +119,8 @@ It compares reading, breathing (Task 2), graph questions and total between group
 | `js/passages.js` | The 15 test passages and 6 Prep passages |
 | `js/reading.js` | The reading section: adaptive levels, timer, question panel |
 | `js/prep.js` | The Prep tab |
+| `js/live.js` | Evaluator test: live AI panel (10 confidences, camera view with the 5 spots, response and cloud clocks) |
+| `js/tour.js` | Walkthrough: the animated 12-step explanation opened from Home |
 | `js/accounts.js` | Student passwords |
 | `js/data.js` | Scoring and the tables sent to the Sheet |
 | `js/analysis.js` | Statistics |

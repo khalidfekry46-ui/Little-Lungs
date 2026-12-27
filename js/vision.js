@@ -9,31 +9,36 @@ S.judge = function (target, zones, thr, opt = {}) {
   const isLung = o => o === 'rlung' || o === 'llung';
   const z = zones[target] || { cls: 'empty', conf: 1 };
   /* opt.base: what each zone showed when the prompt started (a piece left on the board is not a new answer).
-     opt.long: the board has been still with no hand for several seconds, so the student has let go. */
+     opt.unclear: late enough in the try, and still for long enough, to record a reading that is not clear
+     (half placed, pieces overlapping, or the AI not sure). Before that, unclear readings are ignored, so the
+     student has time to think and adjust. An empty spot is never an answer: only the time-out records it. */
+  const sure = q => (q.conf == null ? 1 : q.conf) >= thr;
   const changed = o => !opt.base || !zones[o] || zones[o].cls !== opt.base[o];
   /* A piece half outside its box, or a hand: maybe still adjusting, keep waiting.
-     If the student has let go and it is still half outside, it is answered: the position is wrong. */
+     If it is still half outside later in the try, it is answered: the position is wrong. */
   if (z.cls === 'hand') return null;
-  if (z.cls === 'partial') return opt.long ? { verdict: 'wrong', error: 'position', seenZone: target, seenCls: z.cls, conf: z.conf } : null;
+  if (z.cls === 'partial') return opt.unclear ? { verdict: 'wrong', error: 'position', seenZone: target, seenCls: z.cls, conf: z.conf } : null;
   /* Live camera: pOwn = how sure the AI is that the target piece is in its zone, the right way up.
      Sure it is (>= thr): judge as usual. Sure it is not (<= 1 - thr): judge as usual. In between: ask the operator. */
-  if (z.pOwn != null && z.pOwn > 1 - thr && z.pOwn < thr) return { verdict: 'cant_verify', error: null, seenZone: target, seenCls: z.cls, conf: z.conf };
+  if (z.cls !== 'empty' && z.pOwn != null && z.pOwn > 1 - thr && z.pOwn < thr) return !opt.unclear ? null : { verdict: 'cant_verify', error: null, seenZone: target, seenCls: z.cls, conf: z.conf };
   const elsewhere = S.ORGANS.find(o => o !== target && zones[o] && (zones[o].cls === target || zones[o].cls === 'rot:' + target));
   if (z.cls === target && !elsewhere) {
-    return { verdict: z.conf >= thr ? 'correct' : 'cant_verify', error: null, seenZone: target, seenCls: z.cls, conf: z.conf };
+    return !sure(z) && !opt.unclear ? null : { verdict: z.conf >= thr ? 'correct' : 'cant_verify', error: null, seenZone: target, seenCls: z.cls, conf: z.conf };
   }
-  if (z.cls === 'rot:' + target) return { verdict: 'wrong', error: 'orientation', seenZone: target, seenCls: z.cls, conf: z.conf };
+  if (z.cls === target && elsewhere && !opt.unclear) return null; /* the same piece seen in two spots: an overlap */
+  if (z.cls === 'rot:' + target) return !sure(z) && !opt.unclear ? null : { verdict: 'wrong', error: 'orientation', seenZone: target, seenCls: z.cls, conf: z.conf };
   if (elsewhere) {
-    return { verdict: 'wrong', error: isLung(elsewhere) && isLung(target) ? 'left_right_swap' : 'wrong_zone', seenZone: elsewhere, seenCls: zones[elsewhere].cls, conf: zones[elsewhere].conf };
+    return !sure(zones[elsewhere]) && !opt.unclear ? null : { verdict: 'wrong', error: isLung(elsewhere) && isLung(target) ? 'left_right_swap' : 'wrong_zone', seenZone: elsewhere, seenCls: zones[elsewhere].cls, conf: zones[elsewhere].conf };
   }
   if (z.cls !== 'empty') {
     const other = z.cls.replace('rot:', '');
-    return { verdict: 'wrong', error: isLung(other) && isLung(target) ? 'left_right_swap' : 'wrong_piece', seenZone: target, seenCls: z.cls, conf: z.conf };
+    return !sure(z) && !opt.unclear ? null : { verdict: 'wrong', error: isLung(other) && isLung(target) ? 'left_right_swap' : 'wrong_piece', seenZone: target, seenCls: z.cls, conf: z.conf };
   }
   /* The target zone is empty but something new is on the board somewhere else:
      another piece, or a piece lying across zones. That is the student's answer, and it is wrong. */
-  const other = S.ORGANS.find(o => o !== target && zones[o] && zones[o].cls !== 'empty' && zones[o].cls !== 'hand' && changed(o));
-  if (other && (zones[other].cls !== 'partial' || opt.long)) {
+  const other = S.ORGANS.find(o => o !== target && zones[o] && zones[o].cls !== 'empty' && zones[o].cls !== 'hand' && changed(o)
+    && sure(zones[o]) && (opt.unclear || zones[o].cls !== 'partial')); /* an unsure reading away from the target never ends the try */
+  if (other) {
     return { verdict: 'wrong', error: zones[other].cls === 'partial' ? 'wrong_zone' : 'wrong_piece', seenZone: other, seenCls: zones[other].cls, conf: zones[other].conf };
   }
   return null; /* nothing relevant on the board yet */
@@ -66,6 +71,25 @@ class VisionSim {
       handClearAt: this.handClearAt,
       zones: JSON.parse(JSON.stringify(this.seen))
     };
+  }
+  /* Pretend readings for the evaluator panel. The panel says "Simulator" whenever these are shown. */
+  get detail() {
+    const t = performance.now();
+    if (this._d && t - this._d.at < 350) return this._d;
+    const NAME = Object.assign(Object.fromEntries(Object.entries(OWN_CAT)), { empty: 'empty', partial: 'partial', hand: 'hand' });
+    const zones = {};
+    S.ORGANS.forEach(o => {
+      const cls = this.hand ? 'hand' : this.seen[o].cls;
+      const name = cls.startsWith('rot:') ? 'flipped' : NAME[cls] || 'empty';
+      const conf = this.hand ? 0.9 : Math.min(0.995, this.seen[o].conf - Math.random() * 0.03);
+      const w = S.AI_CLASSES.map(() => Math.random());
+      const sum = w.reduce((a, b) => a + b, 0) - w[S.AI_CLASSES.indexOf(name)];
+      const probs = {};
+      S.AI_CLASSES.forEach((c, i) => { probs[c] = c === name ? conf : (1 - conf) * w[i] / sum; });
+      zones[o] = { name, conf, probs };
+    });
+    this._d = { at: t, seq: (this._d ? this._d.seq : 0) + 1, ms: null, zones, crops: {} };
+    return this._d;
   }
   /* Truth for the current board, used as simulated ground truth */
   truthVerdict(target) {
@@ -165,6 +189,8 @@ class VisionSim {
    the test then waits and asks the student to move their hand away, instead of marking anything wrong. */
 const OWN_CAT = { rlung: 'right_lung', llung: 'left_lung', heart: 'heart', windpipe: 'trachea', diaphragm: 'diaphragm' };
 const AI_TO_CLS = { right_lung: 'rlung', left_lung: 'llung', heart: 'heart', trachea: 'windpipe', diaphragm: 'diaphragm', empty: 'empty', partial: 'partial', hand: 'hand' };
+S.AI_CLASSES = ['empty', 'right_lung', 'left_lung', 'heart', 'trachea', 'diaphragm', 'flipped', 'upside_down', 'partial', 'hand'];
+S.OWN_CAT = OWN_CAT;
 const toRun = t => S.run.now() - (performance.now() - t) * S.run.speed;
 
 class VisionLive {
@@ -197,6 +223,9 @@ class VisionLive {
     this.aiBusy = false;
     this.aiHand = false;
     this.settleMs = 700;         /* still this long before the AI looks */
+    this.show = false;           /* evaluator test: extra AI looks between the normal ones, for the screen only */
+    this.detail = null;          /* the last look in full: all 10 probabilities and the picture of every spot */
+    this.boardH = null;          /* board cm -> camera picture, to draw the spots on the live view */
   }
   stop() { this.running = false; if (this.stream) this.stream.getTracks().forEach(t => t.stop()); this.stream = null; }
   async start(facing) {
@@ -255,6 +284,8 @@ class VisionLive {
     }
     this.seenBoard = true;
     this.markersHidden = false;
+    const mk = S.BOARD.markers, by = Object.fromEntries(found.map(f => [f.id, f.centre])), mids = Object.keys(mk).map(Number);
+    if (mids.every(i => by[i])) this.boardH = S.aruco.homography(mids.map(i => mk[i]), mids.map(i => by[i]));
     /* Movement: compare a small straightened board with the last one */
     const small = Object.assign({}, S.BOARD, { pxPerCm: 3 });
     const sb = S.aruco.straighten(this.work, found, small);
@@ -290,9 +321,11 @@ class VisionLive {
        cannot leave the test without a reading. */
     const settled = now - this._lc >= this.settleMs && this.aiFrameAt < this._lc + this.settleMs;
     const due = this.forceLook || now - this.aiFrameAt >= Math.max(2000, 4 * (this.aiMs || 500)); /* at most about a quarter of the tablet's time */
-    if (!this.aiBusy && S.zoneAI.model && (settled || due)) {
+    /* Looks for the evaluator's screen only: they never touch the readings the verdict is made from */
+    const showOnly = this.show && (this.aiMs || 0) < 900 && !settled && !due && now - (this.detail ? this.detail.at : 0) >= Math.max(400, 1.5 * (this.aiMs || 300));
+    if (!this.aiBusy && S.zoneAI.model && (settled || due || showOnly)) {
       const forced = !settled;
-      this.forceLook = false;
+      if (!showOnly) this.forceLook = false;
       const layout = Object.assign({}, S.BOARD, { pxPerCm: 12 });
       const board = S.aruco.straighten(this.work, found, layout);
       if (!board) return;
@@ -303,6 +336,9 @@ class VisionLive {
       S.zoneAI.predictMany(crops).then(gs => {
         this.aiMs = performance.now() - aiT0;
         this.aiError = null;
+        if (this.show) this.detail = { at: performance.now(), seq: (this.detail ? this.detail.seq : 0) + 1, ms: this.aiMs,
+          zones: Object.fromEntries(S.ORGANS.map((o, i) => [o, gs[i]])), crops: Object.fromEntries(S.ORGANS.map((o, i) => [o, crops[i]])) };
+        if (showOnly) return;
         if (!forced && this._lc !== changeAt) { this.aiDiscarded = (this.aiDiscarded || 0) + 1; return; } /* the board moved while the AI was looking: throw it away */
         const zones = {};
         let hand = false;

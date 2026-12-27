@@ -174,5 +174,5 @@ S.art = (() => {
       h('div', { class: 'hs-heart' }, heartIcon()));
   }
 
-  return { ensureDefs, verity, organsScan, breathing, heartbeat, homeScene, heartIcon, lungsSvg };
+  return { ensureDefs, verity, organsScan, breathing, heartbeat, homeScene, heartIcon, lungsSvg, piece };
 })();

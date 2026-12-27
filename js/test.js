@@ -12,6 +12,8 @@ S.test = (() => {
   let offs = [];
   let menuOpen = false;
   let breather = null;
+  let quick = false;      /* evaluator test: 2 pieces, about 1 minute, no operator PIN */
+  let meter = null;       /* the evaluator's live AI panel (js/live.js) */
 
   const now = () => S.run.now();
   let save = () => S.store.saveSession(session).catch(e => console.error('save failed', e));
@@ -23,6 +25,7 @@ S.test = (() => {
 
   /* A Next/Start button. With auto, a hidden 1-minute timer continues on its own. */
   function tapNext(label = 'Next', { auto = false } = {}) {
+    if (quick) auto = false; /* the presenter decides when to go on */
     let clicked = false;
     const btn = S.ui.button(label, () => { clicked = true; });
     page.controls.appendChild(btn);
@@ -67,10 +70,21 @@ S.test = (() => {
   async function start(stationResult, opts = {}) {
     const st = S.settings.get();
     phone = !!opts.phone;
-    S.run.reset(phone ? 1 : st.visionMode === 'sim' && st.picoMode === 'sim' ? Number(st.simSpeed) || 1 : 1); /* a live part always runs in real time */
+    quick = !!opts.quick;
+    S.run.reset(phone || quick ? 1 : st.visionMode === 'sim' && st.picoMode === 'sim' ? Number(st.simSpeed) || 1 : 1); /* a live part always runs in real time */
     abortPromise = new Promise((_, rej) => { abortReject = rej; });
     abortPromise.catch(() => {});
-    session = S.newSession();
+    session = S.newSession({ quick });
+    if (quick) {
+      /* Saved and uploaded like any session, but never counted in the statistics */
+      Object.assign(session.mode, { quick: true, breathing: false, task2: false });
+      session.review.valid = false;
+      session.review.exclude_reason = 'Evaluator test (short demonstration)';
+      S.makeVision();
+      S.vision.show = true;
+      S.vision.start().catch(() => {});
+      S.ui.exit = leaveQuick;
+    }
     if (phone) Object.assign(session.mode, { anatomy: false, breathing: false, phone: true, vision: 'none', pico: 'none' });
     session.station = stationResult;
     if (stationResult && stationResult.practice) { session.review.valid = false; session.review.exclude_reason = 'Practice: started with failed station checks (' + stationResult.failed + ')'; }
@@ -89,6 +103,15 @@ S.test = (() => {
         await pPhoneDone();
         throw { name: 'PhoneDone' };
       }
+      if (quick) {
+        await pWelcome();
+        await pForm();
+        await pConsent();
+        await pQuickReady();
+        await quickPieces();
+        await pQuickResults();
+        throw { name: 'QuickDone' };
+      }
       await pWelcome();
       await pForm();
       await pConsent();
@@ -103,7 +126,7 @@ S.test = (() => {
       status = end.status;
       note = end.note;
     } catch (e) {
-      if (e && e.name === 'PhoneDone') { /* finished normally on a phone */ }
+      if (e && (e.name === 'PhoneDone' || e.name === 'QuickDone')) { /* finished normally on a phone */ }
       else if (e && e.name === 'Abort') { status = 'aborted'; note = session._abortNote || 'Ended early by the operator'; }
       else { console.error(e); status = 'problem'; note = 'App error: ' + (e && e.message); }
     } finally {
@@ -111,6 +134,9 @@ S.test = (() => {
       offs = [];
       S.audio.stop();
       if (S.ui.liveStop) S.ui.liveStop();
+      S.ui.exit = null;
+      if (meter) { meter.stop(); meter = null; }
+      if (quick && S.vision && S.vision.stop) S.vision.stop(); /* the camera light goes off with the test */
     }
     return finish(status, note);
   }
@@ -128,6 +154,7 @@ S.test = (() => {
     session = null;
     if (phone) return done; /* the phone page sends it and shows the result */
     S.sync.session(done).catch(() => {});
+    if (quick) { quick = false; S.admin.home(); return; }
     S.admin.home(`Session ${done.student.code} saved (${status === 'completed' ? 'completed normally' : status === 'aborted' ? 'ended early' : 'had a problem'}).`);
   }
 
@@ -208,8 +235,11 @@ S.test = (() => {
       grade.value = ['G8', 'G9', 'G10', 'G11', 'G12'][Math.floor(Math.random() * 5)]; cls.value = 'A'; age.value = 15;
       prior.querySelector('input[value="yes"]').checked = true;
     }
+    let skip = false;
+    if (quick) page.controls.appendChild(S.ui.button('Skip', () => { skip = true; page.controls.querySelector('.btn.primary').click(); }, 'btn skip'));
     for (;;) {
       await tapNext();
+      if (skip) { await save(); return; }
       const pr = form.querySelector('input[name="prior"]:checked');
       const ag = Number(age.value);
       if (!name.value.trim()) err.textContent = 'Enter your full name.';
@@ -219,7 +249,7 @@ S.test = (() => {
       else if (!pr) err.textContent = 'Answer the question about the respiratory system.';
       else {
         const simFast = S.settings.get().simAutoStudent && S.settings.get().visionMode === 'sim' && S.run.speed > 1;
-        if (!simFast && !phone) {
+        if (!simFast && !phone && !quick) {
           /* The student's own password: the same one opens Prep and History */
           const id = sid.value.trim();
           const box = h('div');
@@ -377,6 +407,7 @@ S.test = (() => {
       if (el >= ms) return { timeout: true };
       const o = observe();
       why.polls++;
+      if (meter) meter.watch(o);
       markerReminder();
       const remaining = ms - el;
       S.ui.setTimer(page, remaining, total || ms);
@@ -386,14 +417,17 @@ S.test = (() => {
       if (!nagged && handSince != null && now() - handSince > T.handNagMs && !S.vision.markersHidden && !S.boardEmpty(o.zones)) { nagged = true; S.audio.cue('p07_move_hand'); }
       if (o.hand) { why[S.vision.markersHidden ? 'markers' : 'hand']++; return null; }
       if (o.stableMs < T.stableMs) { why.moving++; return null; }
+      const unclear = el >= Math.min(T.unclearFromMs, ms / 2) && o.stableMs >= T.letGoMs;
       if (o.changedAt <= since) {
         /* After the hint, a piece the student did not touch can still be judged right (the camera's first look was
            wrong); a "wrong" on an untouched board waits for the student to change something. */
-        const j0 = opts.retry ? S.judge(target, o.zones, thr, { base, long: o.stableMs >= T.letGoMs }) : null;
+        const j0 = opts.retry ? S.judge(target, o.zones, thr, { base, unclear }) : null;
         if (!j0 || j0.verdict !== 'correct') { why.unchanged++; return null; }
       }
-      const j = S.judge(target, o.zones, thr, { base, long: o.stableMs >= T.letGoMs });
+      const j = S.judge(target, o.zones, thr, { base, unclear });
       if (!j) { why.nothing++; pend = null; return null; }
+      /* Time to think: a wrong piece must be left alone for a moment, and never counts in the first seconds */
+      if (j.verdict === 'wrong' && (el < T.wrongFromMs || o.stableMs < T.wrongStillMs)) { why.nothing++; return null; }
       /* Live camera: "wrong" costs the student a hint, so it is double-checked with a newer AI look first
          (one look can be fooled by glare or a piece still settling). "Not sure" gets up to three looks to become sure. */
       if (o.looks != null && j.verdict !== 'correct') {
@@ -474,7 +508,7 @@ S.test = (() => {
 
   async function placementItem(it) {
     const clip = `p07_${it.organ}_L${it.level}`;
-    page = S.ui.studentPage({ code: 'P07', progress: `Task 1 of 2, piece ${it.n} of 5`, lead: S.PROMPTS[it.organ][it.level], clip, visual: S.vision.preview() });
+    page = S.ui.studentPage({ code: 'P07', progress: `${t1Label()}, piece ${it.n} of 5`, steps: { n: it.n, of: 5 }, lead: S.PROMPTS[it.organ][it.level], clip, visual: S.vision.preview() });
     S.ui.simPanel.setTarget(it.organ);
     S.ui.setTimer(page, T.itemMs, T.itemMs);
     /* A piece put down while the instruction is still playing counts: changes are looked for from the moment the
@@ -524,6 +558,109 @@ S.test = (() => {
     page.setText(S.TEXT.p07_recorded);
     await playMain('p07_recorded');
     await waitReturn();
+  }
+
+  /* ---------- Evaluator test ----------
+     About 1 minute: the same pages, but every page can be left with one tap and no PIN, then 2 pieces
+     with the camera AI's live readings on the screen. */
+  async function leaveQuick() {
+    if (!session || !quick) return;
+    if (!(await S.ui.confirmBox('Leave the evaluator test?', 'You go back to Home.', 'Leave', 'Stay')) || !session) return;
+    session._abortNote = 'Evaluator test left early';
+    S.run.abort();
+    abortReject(new S.Abort());
+  }
+
+  async function pQuickReady() {
+    const sim = S.vision.kind === 'sim';
+    const st = S.settings.get();
+    page = S.ui.studentPage({ code: 'P06', progress: 'Evaluator test', title: P.P06.title,
+      text: 'You will place two pieces. Take the piece from the tray, put it on the board, then move your hand away so the camera can check it. You have thirty seconds for each piece.',
+      clip: 'p06_t1_directions', visual: sim ? S.art.organsScan() : S.vision.preview() });
+    const rows = [
+      ['Camera', () => sim ? 'Simulator' : S.vision.error ? null : S.vision.video && S.vision.video.videoWidth ? 'On' : ''],
+      ['Corner squares', () => sim ? 'Simulator' : S.vision.found === 4 ? 'All 4 seen' : ''],
+      ['Camera AI', () => sim ? 'Simulator' : S.zoneAI.model ? 'Loaded on this tablet' : ''],
+      ['Google Sheets', () => !st.syncUrl ? 'No cloud link in Settings' : navigator.onLine ? 'Online' : 'Offline']];
+    const cells = rows.map(() => h('dd'));
+    const err = h('p', { class: 'error' });
+    let go = false;
+    const btn = S.ui.button('Start', () => { go = true; });
+    page.controls.append(h('dl', { class: 'ready' }, rows.map(([l], i) => [h('dt', null, l), cells[i]])), err, btn);
+    await guard(S.run.until(() => {
+      let ok = true;
+      rows.forEach(([, f], i) => { const v = f(); cells[i].textContent = v || (v === null ? 'Not working' : 'Getting ready'); cells[i].className = v ? 'ok' : ''; if (!v && i < 3) ok = false; });
+      if (S.vision.error) err.textContent = S.vision.error;
+      btn.textContent = ok ? 'Start' : 'Start anyway';
+      btn.classList.toggle('primary', ok);
+      return go;
+    }, null));
+  }
+
+  async function quickPieces() {
+    const order = shuffle(S.ORGANS).slice(0, T.quickPieces);
+    for (let i = 0; i < order.length; i++) {
+      const it = { n: i + 1, organ: order[i], level: 2, attempts: [], result: null, points: 0 };
+      session.t1.items.push(it);
+      await quickPiece(it, order.length);
+    }
+  }
+
+  async function quickPiece(it, of) {
+    const clip = `p07_${it.organ}_L${it.level}`;
+    if (meter) meter.stop();
+    meter = S.live.panel(it.organ);
+    page = S.ui.studentPage({ code: 'P07', progress: `Evaluator test, piece ${it.n} of ${of}`, steps: { n: it.n, of }, lead: S.PROMPTS[it.organ][it.level], clip, visual: meter.el });
+    page.stage.classList.add('evaluator');
+    page.controls.appendChild(meter.timers);
+    S.ui.simPanel.setTarget(it.organ);
+    S.ui.setTimer(page, T.itemMs, T.itemMs);
+    const promptAt = now();
+    await playMain(clip);
+    const since = now();
+    S.vision.onPrompt(it.organ, it.level, 1);
+    const res = await waitPlacement(it.organ, T.itemMs, promptAt - 1);
+    S.ui.setTimer(page, null);
+    if (!res.timeout && res.lastMove != null) res.handClearAt = Math.max(res.handClearAt || 0, res.lastMove); /* the moment the board last moved */
+    const rec = recordAttempt(it, 1, res, since);
+    it.result = res.timeout ? 'timeout' : res.verdict === 'correct' ? 'first' : 'wrong';
+    it.points = it.result === 'first' ? it.level : 0;
+    meter.verdict(res, rec.response_ms);
+    log('evaluator_piece', `${it.organ}: ${rec.ai_verdict}`);
+    /* The answer goes to the Google Sheet at once; the second clock stops when the Sheet replies */
+    const cloud = S.sync.live.flush().then(r => { if (r.ok) rec.cloud_ms = Math.round(r.ms); else rec.cloud_why = r.why; if (meter) meter.cloud(r); return r; });
+    page.setText(res.timeout ? S.TEXT.p07_time_up : S.TEXT.p07_recorded);
+    await playMain(res.timeout ? 'p07_time_up' : 'p07_recorded');
+    const got = { done: false };
+    cloud.finally(() => { got.done = true; });
+    S.vision.onReturn();
+    await guard(S.run.until(el => {
+      if (el < T.quickReturnMs) return false;
+      const o = observe();
+      return (it.n === of || (!o.hand && S.boardEmpty(o.zones))) && (got.done || el > T.quickCloudWaitMs);
+    }, T.returnMs + 10000));
+    await save();
+  }
+
+  async function pQuickResults() {
+    const looks = S.vision.detail ? S.vision.detail.seq : 0;
+    session.scores = S.score(session);
+    const items = session.t1.items;
+    const right = items.filter(i => i.result === 'first').length;
+    const sec = ms => ms == null ? '\u2013' : `${(ms / 1000).toFixed(1)} s`;
+    const say = i => i.result === 'first' ? 'Correct' : i.result === 'timeout' ? 'No answer in time' : i.attempts[0].ai_verdict === 'cant_verify' ? 'The AI was not sure' : 'Wrong';
+    page = S.ui.studentPage({ code: 'P21', progress: 'Evaluator test', lead: S.TEXT.p21_results_intro, clip: 'p21_results_intro' });
+    page.controls.append(
+      h('div', { class: 'qscore' }, h('strong', null, `${right} of ${items.length}`), h('span', null, 'pieces placed correctly')),
+      h('table', { class: 'data qtable' },
+        h('thead', null, h('tr', null, ['Piece', 'AI verdict', 'AI confidence', 'Response time', 'Stored in Google Sheets'].map(c => h('th', null, c)))),
+        h('tbody', null, items.map(i => { const a = i.attempts[0]; return h('tr', null, h('td', null, S.ORGAN_NAME[i.organ]), h('td', { class: i.result === 'first' ? 'res met' : 'res miss' }, say(i)),
+          h('td', null, a.conf != null ? `${Math.round(a.conf * 100)}%` : '\u2013'), h('td', null, sec(a.response_ms)),
+          h('td', null, a.cloud_ms != null ? `after ${sec(a.cloud_ms)}` : a.cloud_why || 'Saved on the tablet, still uploading')); }))),
+      h('p', { class: 'muted' }, `${S.vision.kind === 'sim' ? 'Simulator: these are not real camera readings. ' : `The camera AI looked at the board ${looks} times. `}The full test has five pieces, a full build, breathing, graph questions and two reading passages.`));
+    playMain('p21_results_intro');
+    await save();
+    await tapNext('Finish');
   }
 
   async function fullBuild() {

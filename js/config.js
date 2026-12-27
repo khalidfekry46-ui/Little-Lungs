@@ -3,7 +3,7 @@
 window.S = window.S || {};
 
 S.APP_VERSION = '1.2.0';
-S.BUILD = '1.9.15';   /* keep equal to VERSION in sw.js */
+S.BUILD = '1.10.0';   /* keep equal to VERSION in sw.js */
 S.APP_NAME = 'Little Lungs: Smart Anatomy Test';
 S.CONTACT_EMAIL = 'Khalidfekry46@gmail.com';
 
@@ -164,7 +164,16 @@ S.TIMING = {
   passageMs: 300000,
   restMs: 15000,
   stableMs: 1500,
-  letGoMs: 4000,     /* still this long with a piece half outside a zone: judged as placed */
+  letGoMs: 4000,     /* a half-placed or unclear piece must also have been still this long */
+  /* When an answer may be recorded (time to think). A sure, right piece: as soon as the hand has left.
+     Empty spots: never before the time runs out. */
+  wrongFromMs: 5000,   /* a wrong piece is never recorded in the first 5 s */
+  wrongStillMs: 2500,  /* ... and only after it has been left still this long */
+  unclearFromMs: 15000, /* half placed, overlapping or unsure readings: not before second 15 (second 10 of the 20 s after a hint) */
+  /* Evaluator test (about 1 minute) */
+  quickPieces: 2,
+  quickReturnMs: 2000,
+  quickCloudWaitMs: 8000,
   handNagMs: 5000,
   breathWaitMs: 1500,
   maxExtraBreaths: 2
