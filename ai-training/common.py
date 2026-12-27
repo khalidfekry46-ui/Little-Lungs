@@ -149,7 +149,7 @@ def read_session_zip(path):
 # ---------------- MobileNetV2 features (must match js/zoneai.js) ----------------
 # A network already trained on millions of photos (ImageNet). Only its last part is replaced:
 # each zone picture becomes 1280 numbers, and the small network in train.py learns from those.
-MNET_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "model", "mobilenet-feat.onnx")
+MNET_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app", "model", "mobilenet-feat.onnx")
 MNET_MEAN = [0.485, 0.456, 0.406]
 MNET_STD = [0.229, 0.224, 0.225]
 _mnet = None

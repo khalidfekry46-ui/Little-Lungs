@@ -203,7 +203,7 @@ def main():
     global BACKBONE
     BACKBONE = a.backbone
     if a.out is None:
-        a.out = os.path.join(os.path.dirname(__file__), "..", "model", "zone-head.json" if BACKBONE == "mnet" else "zone-model.json")
+        a.out = os.path.join(os.path.dirname(__file__), "..", "app", "model", "zone-head.json" if BACKBONE == "mnet" else "zone-model.json")
     photos = load(a.zips)
     if excluded():
         print(f"Left out on purpose: {', '.join(sorted(excluded()))}")
