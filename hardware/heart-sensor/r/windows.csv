@@ -1,0 +1,9 @@
+recording,window,start_s,end_s,sensor_bpm,hand_bpm
+rest,1,0,30,82,80
+rest,2,30,60,82,86
+paced,1,0,30,76,64
+paced,2,30,60,74,72
+exercise,1,0,30,90,72
+exercise,2,30,60,74,72
+exercise,3,60,90,78,66
+exercise,4,90,120,78,76
