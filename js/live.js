@@ -102,6 +102,8 @@ S.live = (() => {
     }
     function readings() {
       const d = S.vision.detail;
+      if (!sim && S.zoneAI.healing) { info.textContent = 'The camera AI is restarting. The clock waits.'; return; }
+      if (!sim && S.vision.aiError) { info.textContent = S.vision.aiError; return; }
       if (!d) { info.textContent = 'The AI is getting ready.'; return; }
       const r = d.zones[target];
       if (d.seq !== seq) {
@@ -157,7 +159,7 @@ S.live = (() => {
         const ok = res.verdict === 'correct';
         verdictEl.className = 'lv-verdict ' + (ok ? 'ok' : 'no');
         const why = { orientation: 'Wrong way round', left_right_swap: 'Left and right lungs are swapped', wrong_zone: 'Right piece, wrong place', wrong_piece: 'Wrong piece', position: 'Only partly in place' };
-        verdictEl.textContent = res.timeout ? 'No answer in time' : ok ? 'Correct' : res.verdict === 'cant_verify' ? 'The AI is not sure' : why[res.error] || 'Wrong';
+        verdictEl.textContent = res.timeout ? (!sim && res.diag && (res.diag.ai_error || !res.diag.ai_looks) ? 'The camera AI could not look' : 'No answer in time') : ok ? 'Correct' : res.verdict === 'cant_verify' ? 'The AI is not sure' : why[res.error] || 'Wrong';
         if (res.timeout) resp.set(0, '', 'No piece was recorded');
         else if (ms <= S.TARGETS.placementResponseMs) resp.set(ms, 'done', `Target: ${S.TARGETS.placementResponseMs / 1000} s or less`);
         else resp.set(ms, 'late', ok ? `Target: ${S.TARGETS.placementResponseMs / 1000} s or less` : 'Unclear pieces get extra time before they are recorded');

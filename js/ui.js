@@ -28,7 +28,7 @@ S.ui = (() => {
     const replayBtn = h('button', { class: 'replay', type: 'button', onclick: () => S.audio.replay(), 'aria-label': 'Replay the instruction' }, icon.replay(), h('span', null, 'Replay'));
     const clock = h('div', { class: 'clock', 'aria-live': 'off' });
     const bar = h('i');
-    const brand = h('div', { class: 'brand' }, 'Little Lungs');
+    const brand = h('div', { class: 'brand' }, 'Two Lungs');
     holdToOpen(brand);
     let copy = copyBlock({ title, lead, text });
     const v = verity ? S.art.verity(verity === 'big' ? 'big' : 'side') : null;

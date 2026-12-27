@@ -28,7 +28,7 @@ window.S = window.S || {};
     r.dataset.view = 'lock';
     r.replaceChildren(S.util.h('div', { class: 'lock' },
       S.art.verity('big'),
-      S.util.h('h1', null, 'Little Lungs'),
+      S.util.h('h1', null, 'Two Lungs'),
       S.util.h('p', null, 'First start on this device. Choose two PINs: a 4-digit operator PIN to unlock the app and confirm test steps, and a 6-digit Management PIN for results and settings. Only the operator should know them.'),
       S.ui.button('Choose the PINs', async () => {
         S.audio.unlock();

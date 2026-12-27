@@ -3,8 +3,8 @@
 window.S = window.S || {};
 
 S.APP_VERSION = '1.2.0';
-S.BUILD = '1.10.0';   /* keep equal to VERSION in sw.js */
-S.APP_NAME = 'Little Lungs: Smart Anatomy Test';
+S.BUILD = '1.10.2';   /* keep equal to VERSION in sw.js */
+S.APP_NAME = 'Two Lungs: Smart Anatomy Test';
 S.CONTACT_EMAIL = 'Khalidfekry46@gmail.com';
 
 S.ORGANS = ['heart', 'windpipe', 'diaphragm', 'rlung', 'llung'];
@@ -55,7 +55,7 @@ S.HINTS = {
 
 S.TEXT = {
   p00_sound_check: 'This is a sound check. If you can hear me, the operator may continue.',
-  p01_welcome_v2: 'Welcome to Little Lungs, the Smart Anatomy Test. I am Verity, and I will guide you through this test.',
+  p01_welcome_v3: 'Welcome to Two Lungs, the Smart Anatomy Test. I am Verity, and I will guide you through this test.',
   p02_form: 'Please fill in your details on the screen, then tap Next.',
   p03_consent: 'Please read the two statements on the screen. If you agree, tap I agree.',
   p04_wait_operator: 'Thank you. Please wait while the operator prepares the station.',
@@ -133,7 +133,7 @@ S.KNOWLEDGE_QUESTIONS = [
 /* How each page's words are shown: title and lead are bold, body is regular.
    The spoken clip always reads the full sentence in S.TEXT. */
 S.PAGES = {
-  P01: { lead: 'Welcome to Little Lungs, the Smart Anatomy Test.', body: 'I am Verity, and I will guide you through this test.' },
+  P01: { lead: 'Welcome to Two Lungs, the Smart Anatomy Test.', body: 'I am Verity, and I will guide you through this test.' },
   P05: { lead: 'This test has two tasks. In Task 1, you will place organ pieces on the board. In Task 2, you will follow breathing instructions, answer questions about your graph, and read two short passages.', body: 'The whole test takes about twenty-two minutes. You can replay any instruction by tapping Replay. Tap Start when you are ready.' },
   P06: { title: 'Task 1: Anatomy assembly.', body: 'You will hear one instruction at a time. Take the correct piece from the tray and place it on the board. Then move your hand away so the camera can check it. You have thirty seconds for each piece. After each check, return the piece to the tray. Tap Start when you are ready.' },
   P08: { title: 'Next is the full build challenge.', body: 'Place all five pieces to build the complete chest model. You have ninety seconds. Tap Start when you are ready.' },

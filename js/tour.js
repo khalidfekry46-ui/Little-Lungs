@@ -50,15 +50,15 @@ S.tour = (() => {
   const organs = (map, step = 60) => S.ORGANS.forEach((o, i) => put(el[o], map[o], i * step));
 
   /* ---------- Tablet screens (example content) ---------- */
-  const sbar = (left, right) => h('div', { class: 't-bar' }, h('b', null, 'Little Lungs'), h('span', null, left || ''), right ? h('em', null, right) : null);
+  const sbar = (left, right) => h('div', { class: 't-bar' }, h('b', null, 'Two Lungs'), h('span', null, left || ''), right ? h('em', null, right) : null);
   const btn = t => h('span', { class: 't-btn' }, t);
   const line = (cls, t) => h('p', { class: cls }, t);
 
   const SCENES = [
-    { tone: 'blue', title: 'Little Lungs', text: 'A test of the chest and how it breathes. The student works alone at the station: a tablet gives the instructions, a camera checks the organ pieces and sensors follow the breathing.',
+    { tone: 'blue', title: 'Two Lungs', text: 'A test of the chest and how it breathes. The student works alone at the station: a tablet gives the instructions, a camera checks the organ pieces and sensors follow the breathing.',
       tablet: { x: 500, y: 430, k: 0.98 },
       organs: { heart: { x: 905, y: 130, k: 0.75, r: 12 }, rlung: { x: 85, y: 190, k: 0.5, r: -16 }, llung: { x: 940, y: 620, k: 0.5, r: 18 }, windpipe: { x: 110, y: 690, k: 0.6, r: -14 }, diaphragm: { x: 560, y: 800, k: 0.46, r: 3 } },
-      screen: () => h('div', { class: 't-home' }, h('div', null, line('t-h1', 'Little Lungs'), line('t-sub', 'Smart Anatomy Test'), btn('Start the test')), S.art.verity('xl')) },
+      screen: () => h('div', { class: 't-home' }, h('div', null, line('t-h1', 'Two Lungs'), line('t-sub', 'Smart Anatomy Test'), btn('Start the test')), S.art.verity('xl')) },
 
     { tone: 'light', title: 'Prep comes first', text: 'Students can practise before the test. There are six passages at three levels, with five questions and five minutes each. Afterwards they see which answers were wrong and can look at the passage again.',
       tablet: { x: 500, y: 430, k: 1.06 },

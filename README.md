@@ -48,7 +48,7 @@ Use the Full screen button at the top, or "Add to Home screen", to hide the brow
 
 Home > Start the test. The station check runs, then the student goes through P01 to P22 on their own. You type the PIN at P04 (checklist), P10 (start Task 2), P12 (belt fit), P20 (belts removed) and P22 (end session).
 
-To pause, flag a problem or end early: press and hold "Little Lungs" at the top left for 3 seconds, then type the PIN.
+To pause, flag a problem or end early: press and hold "Two Lungs" at the top left for 3 seconds, then type the PIN.
 
 The recorder fills in the paper sheet (Management > Overview > Print recorder sheet) during the session. The page code in the bottom corner (P07, P15) tells them where the test is.
 

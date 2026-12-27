@@ -26,7 +26,7 @@ S.admin = (() => {
     const tabs = [['home', 'Home', () => { manageOpen = false; home(); }], ['prep', 'Prep', () => { manageOpen = false; S.prep.open(); }], ['history', 'History', () => { manageOpen = false; history(); }], ['manage', 'Management', openManagement]];
     const el = h('div', { class: 'op' },
       h('header', { class: 'opbar' },
-        h('div', { class: 'opbrand' }, h('strong', null, 'Little Lungs'), h('span', { class: 'muted' }, 'Smart Anatomy Test')),
+        h('div', { class: 'opbrand' }, h('strong', null, 'Two Lungs'), h('span', { class: 'muted' }, 'Smart Anatomy Test')),
         h('nav', { class: 'opnav', 'aria-label': 'Main' }, tabs.map(([k, label, fn]) => h('button', { type: 'button', class: k === active ? 'on' : '', 'aria-current': k === active ? 'page' : null, onclick: fn }, label))),
         h('div', { class: 'modes' }, fullscreenButton(), h('button', { type: 'button', class: 'btn small', onclick: () => { manageOpen = false; lock(); } }, 'Lock'))),
       content);
@@ -65,11 +65,11 @@ S.admin = (() => {
   async function lock() {
     const r = S.ui.root();
     r.dataset.view = 'lock';
-    const go = async () => { S.audio.unlock(); if (await S.ui.askPin('Unlock Little Lungs')) home(); };
+    const go = async () => { S.audio.unlock(); if (await S.ui.askPin('Unlock Two Lungs')) home(); };
     if (S.prep) S.prep.clear();
     r.replaceChildren(h('div', { class: 'lock' },
       S.art.verity('big'),
-      h('h1', null, 'Little Lungs'),
+      h('h1', null, 'Two Lungs'),
       h('p', null, 'Smart Anatomy Test. Anatomy assembly and breathing for G8 to G12 students.'),
       S.ui.button('Unlock with operator PIN', go),
       h('p', { class: 'muted small' }, `Build ${S.BUILD}`)));
@@ -128,7 +128,7 @@ S.admin = (() => {
         message ? h('p', { class: 'notice' }, message) : null,
         rescue,
         h('div', { class: 'hero-words' },
-          h('h1', null, 'Little Lungs'),
+          h('h1', null, 'Two Lungs'),
           h('p', { class: 'tag' }, 'Smart Anatomy Test'),
           h('button', { class: 'btn primary huge', type: 'button', onclick: () => stationCheck() }, 'Start the test'),
           h('p', { class: 'muted small' }, 'The operator runs a quick station check first.'),
@@ -138,7 +138,7 @@ S.admin = (() => {
         S.art.homeScene()),
       h('section', { class: 'about' },
         h('h2', null, 'About the test'),
-        h('p', null, 'Little Lungs checks what you know about the chest and how you breathe. Verity, the pink assistant, reads every instruction aloud. Tap her or the Replay button to hear it again.'),
+        h('p', null, 'Two Lungs checks what you know about the chest and how you breathe. Verity, the pink assistant, reads every instruction aloud. Tap her or the Replay button to hear it again.'),
         h('div', { class: 'facts-grid' },
           h('div', null, h('h3', null, 'Task 1: Anatomy assembly'), h('p', null, 'Place the heart, windpipe, diaphragm and both lungs on the board, one at a time. The questions get harder as you answer correctly. A camera with artificial intelligence checks each piece.')),
           h('div', null, h('h3', null, 'Task 2: Breathing and heart rate'), h('p', null, 'Wear two stretch belts and a finger clip. Breathe the way you are asked, then read your own heart-rate graph and answer questions about breathing.')),
@@ -146,7 +146,7 @@ S.admin = (() => {
           h('div', null, h('h3', null, 'Time and safety'), h('p', null, 'About 22 minutes. If you feel dizzy during the breathing task, stop and tell the operator.')))),
       h('section', { class: 'about' },
         h('h2', null, 'Contact the project team'),
-        h('p', null, 'Questions about Little Lungs or the capstone project:'),
+        h('p', null, 'Questions about Two Lungs or the capstone project:'),
         h('p', null, h('a', { href: `mailto:${S.CONTACT_EMAIL}`, class: 'mail' }, S.CONTACT_EMAIL))));
     mainFrame('home', content);
   }

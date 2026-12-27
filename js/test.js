@@ -208,8 +208,8 @@ S.test = (() => {
   }
 
   async function pWelcome() {
-    page = S.ui.studentPage({ code: 'P01', lead: P.P01.lead, text: P.P01.body, clip: 'p01_welcome_v2', center: true, verity: 'big' });
-    playMain('p01_welcome_v2');
+    page = S.ui.studentPage({ code: 'P01', lead: P.P01.lead, text: P.P01.body, clip: 'p01_welcome_v3', center: true, verity: 'big' });
+    playMain('p01_welcome_v3');
     await tapNext('Next', { auto: true });
   }
 
@@ -365,7 +365,7 @@ S.test = (() => {
     return o;
   }
 
-  /* While a corner marker has been covered for more than 3 s the student's clock stops,
+  /* While a corner marker has been covered for more than 3 s, or the camera AI is restarting, the student's clock stops,
      and it starts again as soon as all 4 markers can be seen. Returns el minus the stopped time. */
   function markerClock() {
     let frozen = 0, last = null;
@@ -373,7 +373,7 @@ S.test = (() => {
       const dt = last == null ? 0 : el - last;
       last = el;
       const hid = S.vision.hiddenSince;
-      const stopped = hid != null && now() - hid > 3000;
+      const stopped = (hid != null && now() - hid > 3000) || (S.vision.kind === 'live' && S.zoneAI.healing);
       if (stopped) frozen += dt;
       if (page && page.stage) page.stage.classList.toggle('timer-stopped', stopped);
       return el - frozen;
@@ -401,7 +401,7 @@ S.test = (() => {
     /* Why there is no verdict yet, counted every poll, so a time-out can be explained afterwards */
     const why = { hand: 0, markers: 0, moving: 0, unchanged: 0, nothing: 0, checking: 0, polls: 0 };
     let pend = null;
-    const looks0 = S.vision.aiLooks || 0;
+    const looks0 = S.vision.aiLooks || 0, heals0 = S.zoneAI ? S.zoneAI.heals : 0;
     const r = await S.run.until(elRaw => {
       const el = clock(elRaw);
       if (el >= ms) return { timeout: true };
@@ -439,7 +439,7 @@ S.test = (() => {
     }, null);
     if (page && page.stage) page.stage.classList.remove('timer-stopped');
     const v = S.vision;
-    const diag = { ...why, ai_looks: (v.aiLooks || 0) - looks0, ai_error: v.aiError || '', model: v.kind !== 'live' || !!(S.zoneAI && S.zoneAI.model),
+    const diag = { ...why, ai_looks: (v.aiLooks || 0) - looks0, ai_error: v.aiError || '', ai_restarts: (S.zoneAI ? S.zoneAI.heals : 0) - heals0, model: v.kind !== 'live' || !!(S.zoneAI && S.zoneAI.model),
       last_seen: S.ORGANS.map(z => `${z}:${(observe().zones[z] || {}).cls || '?'}`).join(' ') };
     if (!r.ok || r.value.timeout) return { timeout: true, diag };
     return { ...r.value, verdictAt: now(), diag };

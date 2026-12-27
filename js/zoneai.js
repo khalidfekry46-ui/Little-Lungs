@@ -7,7 +7,7 @@
 window.S = window.S || {};
 
 S.zoneAI = (() => {
-  let model = null, loading = null, session = null, ortLoad = null;
+  let model = null, loading = null, session = null, ortLoad = null, healing = null, heals = 0;
   const G = 56, CELL = 8, BINS = 9, CG = 14;
 
   function b64ToInt8(s) {
@@ -33,24 +33,70 @@ S.zoneAI = (() => {
     if (!res.ok) throw new Error('No MobileNet head');
     const d = await res.json();
     if (!window.ort) { ortLoad = ortLoad || loadScript('js/vendor/ort.min.js'); await ortLoad; }
-    window.ort.env.logLevel = 'error';
-    session = await window.ort.InferenceSession.create(d.backbone_file || 'model/mobilenet-feat.onnx', { executionProviders: ['webgl'] });
     const m = head(d);
+    await openSession(m);
     /* Warm-up: the first run compiles the graphics programs */
     const blank = document.createElement('canvas'); blank.width = blank.height = 224;
     const bctx = blank.getContext('2d'); bctx.fillStyle = '#808080'; bctx.fillRect(0, 0, 224, 224);
     const t0 = performance.now();
-    await mnetFeatures(blank, m);
+    if (dead(await mnetFeatures(blank, m))) throw new Error('The graphics chip gives no answer');
     m.warmMs = performance.now() - t0;
     return m;
   }
+  async function openSession(m) {
+    window.ort.env.logLevel = 'error';
+    session = await window.ort.InferenceSession.create(m.info.backbone_file || 'model/mobilenet-feat.onnx', { executionProviders: ['webgl'] });
+  }
+
+  /* The browser can take the graphics chip away from the page at any time (another app, the screen going off, low
+     memory). ONNX Runtime does not notice: every picture then gives 1280 zeros, and the small network turns zeros
+     into the same answer for everything ("partial" 64%). So every result is checked, and the AI is started again
+     with a fresh connection when the chip is gone. A dead reading is never used. */
+  function lost() {
+    try { const gl = window.ort && window.ort.env.webgl.context; return !!(gl && gl.isContextLost()); } catch (e) { return false; }
+  }
+  function dead(f) {
+    let any = false;
+    for (let i = 0; i < f.length; i++) { if (!Number.isFinite(f[i])) return true; if (f[i] !== 0) any = true; }
+    return !any;
+  }
+  function heal() {
+    if (healing) return healing;
+    healing = (async () => {
+      let err = null;
+      for (const wait of [0, 400, 1200, 2500]) {
+        if (wait) await new Promise(r => setTimeout(r, wait));
+        try {
+          /* The library keeps its first graphics connection for good, so the library itself is loaded again */
+          session = null;
+          window.ort = undefined;
+          ortLoad = loadScript('js/vendor/ort.min.js');
+          await ortLoad;
+          await openSession(model);
+          const c = document.createElement('canvas'); c.width = c.height = 224;
+          const x = c.getContext('2d'); x.fillStyle = '#808080'; x.fillRect(0, 0, 224, 224);
+          if (dead(await mnetFeatures(c, model)) || lost()) throw new Error('no answer from the graphics chip');
+          heals++;
+          console.warn('[zoneAI] the graphics chip was lost; the AI was started again');
+          return;
+        } catch (e) { err = e; }
+      }
+      throw new Error('The camera AI lost the graphics chip and could not start again (' + (err && err.message) + '). Close other apps and reload the page.');
+    })().finally(() => { healing = null; });
+    return healing;
+  }
 
   async function load() {
-    if (model) return model;
+    if (model) {
+      if (model.backbone === 'mobilenetv2' && (!session || lost())) await heal(); /* a new test starts with a working AI */
+      return model;
+    }
     if (loading) return loading;
     loading = (async () => {
-      try { model = await loadMobileNet(); }
-      catch (e) {
+      try {
+        try { model = await loadMobileNet(); }
+        catch (e) { session = null; ortLoad = null; window.ort = undefined; model = await loadMobileNet(); } /* one more try with a fresh graphics connection */
+      } catch (e) {
         console.warn('[zoneAI] MobileNet not available, using the small model:', e && e.message);
         session = null;
         const res = await fetch('model/zone-model.json', { cache: 'no-cache' });
@@ -153,8 +199,15 @@ S.zoneAI = (() => {
   /* Returns a promise of { name, conf, probs:{name: p} } */
   async function predict(canvas) {
     if (!model) throw new Error('Model not loaded');
-    const f = model.backbone === 'mobilenetv2' ? await mnetFeatures(canvas, model) : features(canvas);
-    return classify(f, model);
+    if (model.backbone !== 'mobilenetv2') return classify(features(canvas), model);
+    for (let go = 0; go < 3; go++) {
+      if (healing || !session || lost()) await heal();
+      let f = null;
+      try { f = await mnetFeatures(canvas, model); } catch (e) { if (!lost() && go === 2) throw e; }
+      if (f && !dead(f) && !lost()) return classify(f, model);
+      session = null; /* start again, then look at the same picture once more */
+    }
+    throw new Error('The camera AI gives no answer. Close other apps and reload the page.');
   }
   /* Several zone pictures, one after the other (the graphics chip runs one at a time) */
   async function predictMany(canvases) {
@@ -163,5 +216,5 @@ S.zoneAI = (() => {
     return out;
   }
 
-  return { load, predict, predictMany, features, get model() { return model; } };
+  return { load, predict, predictMany, features, get model() { return model; }, get healing() { return !!healing; }, get heals() { return heals; } };
 })();

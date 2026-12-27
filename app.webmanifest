@@ -1,6 +1,6 @@
 {
-  "name": "Little Lungs: Smart Anatomy Test",
-  "short_name": "Little Lungs",
+  "name": "Two Lungs: Smart Anatomy Test",
+  "short_name": "Two Lungs",
   "start_url": "./index.html",
   "display": "fullscreen",
   "orientation": "any",

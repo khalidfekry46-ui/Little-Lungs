@@ -332,11 +332,11 @@ class VisionLive {
       const crops = S.ORGANS.map(o => S.aruco.zoneCrop(board, S.BOARD.zones[o], 224, layout));
       const frameAt = now, changeAt = this._lc;
       this.aiBusy = true;
-      const aiT0 = performance.now();
+      const aiT0 = performance.now(), heals0 = S.zoneAI.heals;
       S.zoneAI.predictMany(crops).then(gs => {
-        this.aiMs = performance.now() - aiT0;
+        if (S.zoneAI.heals === heals0 || !this.aiMs) this.aiMs = performance.now() - aiT0; /* a restart of the AI is not its normal speed */
         this.aiError = null;
-        if (this.show) this.detail = { at: performance.now(), seq: (this.detail ? this.detail.seq : 0) + 1, ms: this.aiMs,
+        if (this.show) this.detail = { at: performance.now(), seq: (this.detail ? this.detail.seq : 0) + 1, ms: performance.now() - aiT0,
           zones: Object.fromEntries(S.ORGANS.map((o, i) => [o, gs[i]])), crops: Object.fromEntries(S.ORGANS.map((o, i) => [o, crops[i]])) };
         if (showOnly) return;
         if (!forced && this._lc !== changeAt) { this.aiDiscarded = (this.aiDiscarded || 0) + 1; return; } /* the board moved while the AI was looking: throw it away */
