@@ -1,0 +1,357 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1380" height="790" viewBox="0 0 1380 790"><defs><linearGradient id="cell"><stop stop-color="#84222e"/><stop offset=".25" stop-color="#e45c60"/><stop offset=".48" stop-color="#c8414e"/><stop offset="1" stop-color="#702032"/></linearGradient><linearGradient id="metal" x2="0" y2="1"><stop stop-color="#eaf0f1"/><stop offset=".5" stop-color="#aab8c0"/><stop offset="1" stop-color="#728493"/></linearGradient></defs><rect width="1380" height="790" fill="white"/>
+<text x="44" y="46" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="700" fill="#1a3241">Three-cell holder</text>
+<text x="44" y="71" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="500" fill="#1a3241">3 × 3.7 V</text>
+<polygon points="44,104 56,92 256,92 244,104" fill="#4e5961"/>
+<polygon points="244,104 256,92 256,252 244,264" fill="#15212b"/>
+<rect x="44" y="104" width="200" height="160" rx="2" fill="#26313b"/>
+<rect x="55" y="110" width="55" height="147" rx="8" fill="#131c23"/>
+<rect x="59" y="118" width="47" height="131" rx="10" fill="url(#cell)"/>
+<rect x="62" y="124" width="41" height="8" rx="2" fill="#b6bfc3"/>
+<text x="83" y="191" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="13" font-weight="700" fill="#ffffff">3.7 V</text>
+<rect x="118" y="110" width="55" height="147" rx="8" fill="#131c23"/>
+<rect x="122" y="118" width="47" height="131" rx="10" fill="url(#cell)"/>
+<rect x="125" y="237" width="41" height="8" rx="2" fill="#b6bfc3"/>
+<text x="146" y="191" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="13" font-weight="700" fill="#ffffff">3.7 V</text>
+<rect x="181" y="110" width="55" height="147" rx="8" fill="#131c23"/>
+<rect x="185" y="118" width="47" height="131" rx="10" fill="url(#cell)"/>
+<rect x="188" y="124" width="41" height="8" rx="2" fill="#b6bfc3"/>
+<text x="209" y="191" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="13" font-weight="700" fill="#ffffff">3.7 V</text>
+<text x="301" y="98" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" fill="#1a3241">Switch</text>
+<polygon points="278,144 284,138 329,138 323,144" fill="#718289"/>
+<polygon points="323,144 329,138 329,164 323,170" fill="#29454d"/>
+<rect x="278" y="144" width="45" height="26" rx="2" fill="#3b4851"/>
+<polyline points="301,151 309,122" fill="none" stroke="#788c97" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="309" cy="122" r="5" fill="#bcc8cd"/>
+<text x="421" y="46" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="700" fill="#1a3241">XL4015 step-down</text>
+<polygon points="423,109 432,100 673,100 664,109" fill="#54829b"/>
+<polygon points="664,109 673,100 673,231 664,240" fill="#184356"/>
+<rect x="423" y="109" width="241" height="131" rx="2" fill="#236185"/>
+<circle cx="431" cy="118" r="5" fill="#d6b968"/>
+<circle cx="431" cy="118" r="2.6" fill="#1a3241"/>
+<circle cx="431" cy="231" r="5" fill="#d6b968"/>
+<circle cx="431" cy="231" r="2.6" fill="#1a3241"/>
+<circle cx="654" cy="118" r="5" fill="#d6b968"/>
+<circle cx="654" cy="118" r="2.6" fill="#1a3241"/>
+<circle cx="654" cy="231" r="5" fill="#d6b968"/>
+<circle cx="654" cy="231" r="2.6" fill="#1a3241"/>
+<polygon points="427,142 431,138 455,138 451,142" fill="#718289"/>
+<polygon points="451,142 455,138 455,203 451,207" fill="#29454d"/>
+<rect x="427" y="142" width="24" height="65" rx="2" fill="#68a390"/>
+<polygon points="635,142 639,138 663,138 659,142" fill="#718289"/>
+<polygon points="659,142 663,138 663,203 659,207" fill="#29454d"/>
+<rect x="635" y="142" width="24" height="65" rx="2" fill="#68a390"/>
+<circle cx="438" cy="154" r="7" fill="#d6dfe0"/>
+<polyline points="435,157 441,151" fill="none" stroke="#4b5e67" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="438" cy="193" r="7" fill="#d6dfe0"/>
+<polyline points="435,196 441,190" fill="none" stroke="#4b5e67" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="648" cy="154" r="7" fill="#d6dfe0"/>
+<polyline points="645,157 651,151" fill="none" stroke="#4b5e67" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="648" cy="193" r="7" fill="#d6dfe0"/>
+<polyline points="645,196 651,190" fill="none" stroke="#4b5e67" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="479" cy="148" r="16" fill="#273742"/>
+<circle cx="479" cy="145" r="15" fill="url(#metal)"/>
+<polyline points="472,145 486,145" fill="none" stroke="#536775" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="611" cy="200" r="16" fill="#273742"/>
+<circle cx="611" cy="197" r="15" fill="url(#metal)"/>
+<polyline points="604,197 618,197" fill="none" stroke="#536775" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="513,135 517,131 574,131 570,135" fill="#718289"/>
+<polygon points="570,135 574,131 574,184 570,188" fill="#29454d"/>
+<rect x="513" y="135" width="57" height="53" rx="2" fill="#333f49"/>
+<polyline points="519,140 519,181" fill="none" stroke="#bf8243" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="526,140 526,181" fill="none" stroke="#bf8243" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="533,140 533,181" fill="none" stroke="#bf8243" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="540,140 540,181" fill="none" stroke="#bf8243" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="547,140 547,181" fill="none" stroke="#bf8243" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="554,140 554,181" fill="none" stroke="#bf8243" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="561,140 561,181" fill="none" stroke="#bf8243" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="470,190 474,186 513,186 509,190" fill="#718289"/>
+<polygon points="509,190 513,186 513,205 509,209" fill="#29454d"/>
+<rect x="470" y="190" width="39" height="19" rx="2" fill="#3695bb"/>
+<circle cx="480" cy="198" r="5" fill="#d4ae53"/>
+<text x="455" y="232" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="white">IN</text>
+<text x="593" y="232" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="white">OUT</text>
+<text x="1060" y="46" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="700" fill="#1a3241">MG996R servo</text>
+<polygon points="1100,108 1119,89 1265,89 1246,108" fill="#596575"/>
+<polygon points="1246,108 1265,89 1265,200 1246,219" fill="#182530"/>
+<rect x="1100" y="108" width="146" height="111" rx="2" fill="#303a46"/>
+<rect x="1087" y="122" width="174" height="12" rx="4" fill="#333d48"/>
+<circle cx="1095" cy="128" r="3" fill="#c6ced1"/>
+<circle cx="1252" cy="128" r="3" fill="#c6ced1"/>
+<circle cx="1141" cy="99" r="15" fill="#bcaa80"/>
+<polygon points="1109,87 1114,80 1175,100 1170,108" fill="#dbe3e5"/>
+<circle cx="1142" cy="95" r="4" fill="#7d8d98"/>
+<text x="1174" y="180" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="700" fill="white">MG996R</text>
+<text x="53" y="530" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="700" fill="#1a3241">Raspberry Pi</text>
+<text x="53" y="560" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="29" font-weight="700" fill="#1a3241">Pico W</text>
+<polygon points="379,492 386,485 786,485 779,492" fill="#4e9b7f"/>
+<polygon points="779,492 786,485 786,603 779,610" fill="#165441"/>
+<rect x="379" y="492" width="400" height="118" rx="2" fill="#24795c"/>
+<circle cx="394" cy="501" r="5" fill="#d6b968"/>
+<circle cx="394" cy="501" r="2.6" fill="#1a3241"/>
+<circle cx="394" cy="602" r="5" fill="#d6b968"/>
+<circle cx="394" cy="602" r="2.6" fill="#1a3241"/>
+<circle cx="413" cy="501" r="5" fill="#d6b968"/>
+<circle cx="413" cy="501" r="2.6" fill="#1a3241"/>
+<circle cx="413" cy="602" r="5" fill="#d6b968"/>
+<circle cx="413" cy="602" r="2.6" fill="#1a3241"/>
+<circle cx="432" cy="501" r="5" fill="#d6b968"/>
+<circle cx="432" cy="501" r="2.6" fill="#1a3241"/>
+<circle cx="432" cy="602" r="5" fill="#d6b968"/>
+<circle cx="432" cy="602" r="2.6" fill="#1a3241"/>
+<circle cx="451" cy="501" r="5" fill="#d6b968"/>
+<circle cx="451" cy="501" r="2.6" fill="#1a3241"/>
+<circle cx="451" cy="602" r="5" fill="#d6b968"/>
+<circle cx="451" cy="602" r="2.6" fill="#1a3241"/>
+<circle cx="470" cy="501" r="5" fill="#d6b968"/>
+<circle cx="470" cy="501" r="2.6" fill="#1a3241"/>
+<circle cx="470" cy="602" r="5" fill="#d6b968"/>
+<circle cx="470" cy="602" r="2.6" fill="#1a3241"/>
+<circle cx="489" cy="501" r="5" fill="#d6b968"/>
+<circle cx="489" cy="501" r="2.6" fill="#1a3241"/>
+<circle cx="489" cy="602" r="5" fill="#d6b968"/>
+<circle cx="489" cy="602" r="2.6" fill="#1a3241"/>
+<circle cx="508" cy="501" r="5" fill="#d6b968"/>
+<circle cx="508" cy="501" r="2.6" fill="#1a3241"/>
+<circle cx="508" cy="602" r="5" fill="#d6b968"/>
+<circle cx="508" cy="602" r="2.6" fill="#1a3241"/>
+<circle cx="527" cy="501" r="5" fill="#d6b968"/>
+<circle cx="527" cy="501" r="2.6" fill="#1a3241"/>
+<circle cx="527" cy="602" r="5" fill="#d6b968"/>
+<circle cx="527" cy="602" r="2.6" fill="#1a3241"/>
+<circle cx="546" cy="501" r="5" fill="#d6b968"/>
+<circle cx="546" cy="501" r="2.6" fill="#1a3241"/>
+<circle cx="546" cy="602" r="5" fill="#d6b968"/>
+<circle cx="546" cy="602" r="2.6" fill="#1a3241"/>
+<circle cx="565" cy="501" r="5" fill="#d6b968"/>
+<circle cx="565" cy="501" r="2.6" fill="#1a3241"/>
+<circle cx="565" cy="602" r="5" fill="#d6b968"/>
+<circle cx="565" cy="602" r="2.6" fill="#1a3241"/>
+<circle cx="584" cy="501" r="5" fill="#d6b968"/>
+<circle cx="584" cy="501" r="2.6" fill="#1a3241"/>
+<circle cx="584" cy="602" r="5" fill="#d6b968"/>
+<circle cx="584" cy="602" r="2.6" fill="#1a3241"/>
+<circle cx="603" cy="501" r="5" fill="#d6b968"/>
+<circle cx="603" cy="501" r="2.6" fill="#1a3241"/>
+<circle cx="603" cy="602" r="5" fill="#d6b968"/>
+<circle cx="603" cy="602" r="2.6" fill="#1a3241"/>
+<circle cx="622" cy="501" r="5" fill="#d6b968"/>
+<circle cx="622" cy="501" r="2.6" fill="#1a3241"/>
+<circle cx="622" cy="602" r="5" fill="#d6b968"/>
+<circle cx="622" cy="602" r="2.6" fill="#1a3241"/>
+<circle cx="641" cy="501" r="5" fill="#d6b968"/>
+<circle cx="641" cy="501" r="2.6" fill="#1a3241"/>
+<circle cx="641" cy="602" r="5" fill="#d6b968"/>
+<circle cx="641" cy="602" r="2.6" fill="#1a3241"/>
+<circle cx="660" cy="501" r="5" fill="#d6b968"/>
+<circle cx="660" cy="501" r="2.6" fill="#1a3241"/>
+<circle cx="660" cy="602" r="5" fill="#d6b968"/>
+<circle cx="660" cy="602" r="2.6" fill="#1a3241"/>
+<circle cx="679" cy="501" r="5" fill="#d6b968"/>
+<circle cx="679" cy="501" r="2.6" fill="#1a3241"/>
+<circle cx="679" cy="602" r="5" fill="#d6b968"/>
+<circle cx="679" cy="602" r="2.6" fill="#1a3241"/>
+<circle cx="698" cy="501" r="5" fill="#d6b968"/>
+<circle cx="698" cy="501" r="2.6" fill="#1a3241"/>
+<circle cx="698" cy="602" r="5" fill="#d6b968"/>
+<circle cx="698" cy="602" r="2.6" fill="#1a3241"/>
+<circle cx="717" cy="501" r="5" fill="#d6b968"/>
+<circle cx="717" cy="501" r="2.6" fill="#1a3241"/>
+<circle cx="717" cy="602" r="5" fill="#d6b968"/>
+<circle cx="717" cy="602" r="2.6" fill="#1a3241"/>
+<circle cx="736" cy="501" r="5" fill="#d6b968"/>
+<circle cx="736" cy="501" r="2.6" fill="#1a3241"/>
+<circle cx="736" cy="602" r="5" fill="#d6b968"/>
+<circle cx="736" cy="602" r="2.6" fill="#1a3241"/>
+<circle cx="755" cy="501" r="5" fill="#d6b968"/>
+<circle cx="755" cy="501" r="2.6" fill="#1a3241"/>
+<circle cx="755" cy="602" r="5" fill="#d6b968"/>
+<circle cx="755" cy="602" r="2.6" fill="#1a3241"/>
+<polygon points="366,530 372,524 411,524 405,530" fill="#718289"/>
+<polygon points="405,530 411,524 411,565 405,571" fill="#29454d"/>
+<rect x="366" y="530" width="39" height="41" rx="2" fill="url(#metal)"/>
+<rect x="365" y="538" width="6" height="25" rx="0" fill="#263945"/>
+<polygon points="452,525 455,522 504,522 501,525" fill="#718289"/>
+<polygon points="501,525 504,522 504,569 501,572" fill="#29454d"/>
+<rect x="452" y="525" width="49" height="47" rx="2" fill="#273e3b"/>
+<circle cx="459" cy="532" r="2" fill="#c4ccc8"/>
+<polygon points="587,522 592,517 670,517 665,522" fill="#d4ddd9"/>
+<polygon points="665,522 670,517 670,573 665,578" fill="#748f88"/>
+<rect x="587" y="522" width="78" height="56" rx="2" fill="#b0c0bd"/>
+<text x="627" y="554" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="13" font-weight="700" fill="#36564b">PICO W</text>
+<polyline points="699,537 699,562" fill="none" stroke="#d6cc92" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="708,537 708,562" fill="none" stroke="#d6cc92" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="717,537 717,562" fill="none" stroke="#d6cc92" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="726,537 726,562" fill="none" stroke="#d6cc92" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="785" y="350" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#1a3241">Breadboard rails</text>
+<polygon points="697,359 703,353 884,353 878,359" fill="#f9f8f2"/>
+<polygon points="878,359 884,353 884,438 878,444" fill="#bbbcb8"/>
+<rect x="697" y="359" width="181" height="85" rx="2" fill="#efeee8"/>
+<polyline points="710,379 864,379" fill="none" stroke="#34414c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="714" cy="379" r="2.2" fill="#535d61"/>
+<circle cx="724" cy="379" r="2.2" fill="#535d61"/>
+<circle cx="734" cy="379" r="2.2" fill="#535d61"/>
+<circle cx="744" cy="379" r="2.2" fill="#535d61"/>
+<circle cx="754" cy="379" r="2.2" fill="#535d61"/>
+<circle cx="764" cy="379" r="2.2" fill="#535d61"/>
+<circle cx="774" cy="379" r="2.2" fill="#535d61"/>
+<circle cx="784" cy="379" r="2.2" fill="#535d61"/>
+<circle cx="794" cy="379" r="2.2" fill="#535d61"/>
+<circle cx="804" cy="379" r="2.2" fill="#535d61"/>
+<circle cx="814" cy="379" r="2.2" fill="#535d61"/>
+<circle cx="824" cy="379" r="2.2" fill="#535d61"/>
+<circle cx="834" cy="379" r="2.2" fill="#535d61"/>
+<circle cx="844" cy="379" r="2.2" fill="#535d61"/>
+<circle cx="854" cy="379" r="2.2" fill="#535d61"/>
+<circle cx="864" cy="379" r="2.2" fill="#535d61"/>
+<polyline points="710,416 864,416" fill="none" stroke="#107c74" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="714" cy="416" r="2.2" fill="#535d61"/>
+<circle cx="724" cy="416" r="2.2" fill="#535d61"/>
+<circle cx="734" cy="416" r="2.2" fill="#535d61"/>
+<circle cx="744" cy="416" r="2.2" fill="#535d61"/>
+<circle cx="754" cy="416" r="2.2" fill="#535d61"/>
+<circle cx="764" cy="416" r="2.2" fill="#535d61"/>
+<circle cx="774" cy="416" r="2.2" fill="#535d61"/>
+<circle cx="784" cy="416" r="2.2" fill="#535d61"/>
+<circle cx="794" cy="416" r="2.2" fill="#535d61"/>
+<circle cx="804" cy="416" r="2.2" fill="#535d61"/>
+<circle cx="814" cy="416" r="2.2" fill="#535d61"/>
+<circle cx="824" cy="416" r="2.2" fill="#535d61"/>
+<circle cx="834" cy="416" r="2.2" fill="#535d61"/>
+<circle cx="844" cy="416" r="2.2" fill="#535d61"/>
+<circle cx="854" cy="416" r="2.2" fill="#535d61"/>
+<circle cx="864" cy="416" r="2.2" fill="#535d61"/>
+<text x="714" y="401" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="13" font-weight="700" fill="#34414c">GND</text>
+<text x="815" y="439" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="13" font-weight="700" fill="#107c74">3V3</text>
+<text x="1021" y="298" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="700" fill="#1a3241">10 kΩ slide potentiometer</text>
+<polygon points="1070,326 1077,319 1325,319 1318,326" fill="#cb7862"/>
+<polygon points="1318,326 1325,319 1325,403 1318,410" fill="#743529"/>
+<rect x="1070" y="326" width="248" height="84" rx="2" fill="#ae493b"/>
+<rect x="1121" y="343" width="184" height="50" rx="3" fill="url(#metal)"/>
+<rect x="1129" y="362" width="164" height="10" rx="4" fill="#36444c"/>
+<polygon points="1210,343 1216,337 1233,337 1227,343" fill="#f6f9f9"/>
+<polygon points="1227,343 1233,337 1233,369 1227,375" fill="#799098"/>
+<rect x="1210" y="343" width="17" height="32" rx="2" fill="#e0e5e3"/>
+<circle cx="1081" cy="340" r="5" fill="#d6b968"/>
+<circle cx="1081" cy="340" r="2.6" fill="#1a3241"/>
+<circle cx="1081" cy="367" r="5" fill="#d6b968"/>
+<circle cx="1081" cy="367" r="2.6" fill="#1a3241"/>
+<circle cx="1081" cy="394" r="5" fill="#d6b968"/>
+<circle cx="1081" cy="394" r="2.6" fill="#1a3241"/>
+<text x="1091" y="346" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="white">GND</text>
+<text x="1091" y="373" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="white">VCC</text>
+<text x="1091" y="400" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="white">OTA</text>
+<text x="1065" y="501" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="24" font-weight="700" fill="#1a3241">MAX30102</text>
+<polygon points="1080,525 1088,517 1282,517 1274,525" fill="#76688a"/>
+<polygon points="1274,525 1282,517 1282,664 1274,672" fill="#322c42"/>
+<rect x="1080" y="525" width="194" height="147" rx="2" fill="#4b405b"/>
+<circle cx="1090" cy="545" r="5" fill="#d6b968"/>
+<circle cx="1090" cy="545" r="2.6" fill="#1a3241"/>
+<text x="1103" y="550" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#fff">GND</text>
+<circle cx="1090" cy="571" r="5" fill="#d6b968"/>
+<circle cx="1090" cy="571" r="2.6" fill="#1a3241"/>
+<text x="1103" y="576" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#fff">VIN</text>
+<circle cx="1090" cy="597" r="5" fill="#d6b968"/>
+<circle cx="1090" cy="597" r="2.6" fill="#1a3241"/>
+<text x="1103" y="602" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#fff">SDA</text>
+<circle cx="1090" cy="623" r="5" fill="#d6b968"/>
+<circle cx="1090" cy="623" r="2.6" fill="#1a3241"/>
+<text x="1103" y="628" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#fff">SCL</text>
+<circle cx="1090" cy="649" r="5" fill="#d6b968"/>
+<circle cx="1090" cy="649" r="2.6" fill="#1a3241"/>
+<text x="1103" y="654" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#fff">INT</text>
+<polygon points="1170,564 1173,561 1241,561 1238,564" fill="#718289"/>
+<polygon points="1238,564 1241,561 1241,617 1238,620" fill="#29454d"/>
+<rect x="1170" y="564" width="68" height="56" rx="2" fill="#24242d"/>
+<rect x="1177" y="574" width="52" height="27" rx="4" fill="#362634"/>
+<rect x="1182" y="580" width="12" height="12" rx="2" fill="#7f2936"/>
+<rect x="1209" y="580" width="13" height="12" rx="2" fill="#1b1a22"/>
+<polyline points="244,153 278,153" fill="none" stroke="white" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="244,153 278,153" fill="none" stroke="#bd3542" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="324,153 438,154" fill="none" stroke="white" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="324,153 438,154" fill="none" stroke="#bd3542" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="244,219 370,219 370,193 438,193" fill="none" stroke="white" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="244,219 370,219 370,193 438,193" fill="none" stroke="#34414c" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="648,154 1100,154" fill="none" stroke="white" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="648,154 1100,154" fill="none" stroke="#bd3542" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="648,193 1100,193" fill="none" stroke="white" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="648,193 1100,193" fill="none" stroke="#34414c" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="770,154 770,275 413,275 413,501" fill="none" stroke="white" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="770,154 770,275 413,275 413,501" fill="none" stroke="#bd3542" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="796,193 796,379 737,379 737,464 432,464 432,501" fill="none" stroke="white" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="796,193 796,379 737,379 737,464 432,464 432,501" fill="none" stroke="#34414c" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="470,501 470,447 684,447 684,416 717,416" fill="none" stroke="white" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="470,501 470,447 684,447 684,416 717,416" fill="none" stroke="#107c74" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="527,501 527,479 747,479 747,379" fill="none" stroke="white" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="527,501 527,479 747,479 747,379" fill="none" stroke="#34414c" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="565,501 565,488 926,488 926,394 1081,394" fill="none" stroke="white" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="565,501 565,488 926,488 926,394 1081,394" fill="none" stroke="#7a4898" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="755,602 755,645 977,645 977,218 1100,218" fill="none" stroke="white" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="755,602 755,645 977,645 977,218 1100,218" fill="none" stroke="#b5640b" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="855,379 904,379 904,340 1081,340" fill="none" stroke="white" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="855,379 904,379 904,340 1081,340" fill="none" stroke="#34414c" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="855,416 944,416 944,367 1081,367" fill="none" stroke="white" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="855,416 944,416 944,367 1081,367" fill="none" stroke="#107c74" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="904,379 904,545 1090,545" fill="none" stroke="white" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="904,379 904,545 1090,545" fill="none" stroke="#34414c" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="944,416 944,571 1090,571" fill="none" stroke="white" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="944,416 944,571 1090,571" fill="none" stroke="#107c74" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="394,602 394,692 1007,692 1007,597 1090,597" fill="none" stroke="white" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="394,602 394,692 1007,692 1007,597 1090,597" fill="none" stroke="#2966a6" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="413,602 413,668 1026,668 1026,623 1090,623" fill="none" stroke="white" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="413,602 413,668 1026,668 1026,623 1090,623" fill="none" stroke="#428449" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="244" cy="153" r="4.2" fill="#bd3542"/>
+<circle cx="278" cy="153" r="4.2" fill="#bd3542"/>
+<circle cx="324" cy="153" r="4.2" fill="#bd3542"/>
+<circle cx="438" cy="154" r="4.2" fill="#bd3542"/>
+<circle cx="244" cy="219" r="4.2" fill="#34414c"/>
+<circle cx="438" cy="193" r="4.2" fill="#34414c"/>
+<circle cx="648" cy="154" r="4.2" fill="#bd3542"/>
+<circle cx="1100" cy="154" r="4.2" fill="#bd3542"/>
+<circle cx="648" cy="193" r="4.2" fill="#34414c"/>
+<circle cx="1100" cy="193" r="4.2" fill="#34414c"/>
+<circle cx="770" cy="154" r="4.2" fill="#bd3542"/>
+<circle cx="413" cy="501" r="4.2" fill="#bd3542"/>
+<circle cx="796" cy="193" r="4.2" fill="#34414c"/>
+<circle cx="432" cy="501" r="4.2" fill="#34414c"/>
+<circle cx="470" cy="501" r="4.2" fill="#107c74"/>
+<circle cx="717" cy="416" r="4.2" fill="#107c74"/>
+<circle cx="527" cy="501" r="4.2" fill="#34414c"/>
+<circle cx="747" cy="379" r="4.2" fill="#34414c"/>
+<circle cx="565" cy="501" r="4.2" fill="#7a4898"/>
+<circle cx="1081" cy="394" r="4.2" fill="#7a4898"/>
+<circle cx="755" cy="602" r="4.2" fill="#b5640b"/>
+<circle cx="1100" cy="218" r="4.2" fill="#b5640b"/>
+<circle cx="855" cy="379" r="4.2" fill="#34414c"/>
+<circle cx="1081" cy="340" r="4.2" fill="#34414c"/>
+<circle cx="855" cy="416" r="4.2" fill="#107c74"/>
+<circle cx="1081" cy="367" r="4.2" fill="#107c74"/>
+<circle cx="904" cy="379" r="4.2" fill="#34414c"/>
+<circle cx="1090" cy="545" r="4.2" fill="#34414c"/>
+<circle cx="944" cy="416" r="4.2" fill="#107c74"/>
+<circle cx="1090" cy="571" r="4.2" fill="#107c74"/>
+<circle cx="394" cy="602" r="4.2" fill="#2966a6"/>
+<circle cx="1090" cy="597" r="4.2" fill="#2966a6"/>
+<circle cx="413" cy="602" r="4.2" fill="#428449"/>
+<circle cx="1090" cy="623" r="4.2" fill="#428449"/>
+<circle cx="770" cy="154" r="6" fill="#bd3542"/>
+<circle cx="796" cy="193" r="6" fill="#34414c"/>
+<circle cx="904" cy="379" r="6" fill="#34414c"/>
+<circle cx="944" cy="416" r="6" fill="#107c74"/>
+<text x="812" y="143" font-family="DejaVu Sans, sans-serif" font-weight="bold" font-size="16" fill="#bd3542" stroke="white" stroke-width="5" stroke-linejoin="round" paint-order="stroke">5 V  /  servo red</text>
+<text x="813" y="184" font-family="DejaVu Sans, sans-serif" font-weight="bold" font-size="16" fill="#34414c" stroke="white" stroke-width="5" stroke-linejoin="round" paint-order="stroke">GND  /  brown or black</text>
+<text x="988" y="243" font-family="DejaVu Sans, sans-serif" font-weight="bold" font-size="14" fill="#b5640b" stroke="white" stroke-width="5" stroke-linejoin="round" paint-order="stroke">PWM  /  orange</text>
+<text x="388" y="148" font-family="DejaVu Sans, sans-serif" font-weight="bold" font-size="19" fill="#bd3542" stroke="white" stroke-width="5" stroke-linejoin="round" paint-order="stroke">+</text>
+<text x="387" y="189" font-family="DejaVu Sans, sans-serif" font-weight="bold" font-size="19" fill="#34414c" stroke="white" stroke-width="5" stroke-linejoin="round" paint-order="stroke">−</text>
+<text x="422" y="298" font-family="DejaVu Sans, sans-serif" font-weight="bold" font-size="16" fill="#bd3542" stroke="white" stroke-width="5" stroke-linejoin="round" paint-order="stroke">VSYS · 39</text>
+<text x="421" y="323" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="500" fill="#1a3241">Disconnect this lead for USB power.</text>
+<text x="454" y="424" font-family="DejaVu Sans, sans-serif" font-weight="bold" font-size="16" fill="#107c74" stroke="white" stroke-width="5" stroke-linejoin="round" paint-order="stroke">3V3 OUT · 36</text>
+<text x="469" y="462" font-family="DejaVu Sans, sans-serif" font-weight="bold" font-size="14" fill="#34414c" stroke="white" stroke-width="5" stroke-linejoin="round" paint-order="stroke">GND · 38</text>
+<text x="597" y="478" font-family="DejaVu Sans, sans-serif" font-weight="bold" font-size="13" fill="#34414c" stroke="white" stroke-width="5" stroke-linejoin="round" paint-order="stroke">AGND · 33</text>
+<text x="760" y="530" font-family="DejaVu Sans, sans-serif" font-weight="bold" font-size="16" fill="#7a4898" stroke="white" stroke-width="5" stroke-linejoin="round" paint-order="stroke">GP26 / ADC0 · 31</text>
+<text x="765" y="638" font-family="DejaVu Sans, sans-serif" font-weight="bold" font-size="16" fill="#b5640b" stroke="white" stroke-width="5" stroke-linejoin="round" paint-order="stroke">GP15 · 20</text>
+<text x="508" y="662" font-family="DejaVu Sans, sans-serif" font-weight="bold" font-size="16" fill="#428449" stroke="white" stroke-width="5" stroke-linejoin="round" paint-order="stroke">GP1 · 2   SCL</text>
+<text x="508" y="713" font-family="DejaVu Sans, sans-serif" font-weight="bold" font-size="16" fill="#2966a6" stroke="white" stroke-width="5" stroke-linejoin="round" paint-order="stroke">GP0 · 1   SDA</text>
+<text x="1082" y="704" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="500" fill="#1a3241">INT left open</text>
+<text x="45" y="757" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="700" fill="#1a3241">Little Lungs</text>
+<text x="190" y="757" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="500" fill="#1a3241">Circuit wiring  /  Pico numbers indicate physical header pins</text>
+</svg>
