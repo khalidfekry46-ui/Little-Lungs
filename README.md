@@ -121,6 +121,7 @@ It compares reading, breathing (Task 2), graph questions and total between group
 | `js/prep.js` | The Prep tab |
 | `js/live.js` | Evaluator test: live AI panel (10 confidences, camera view with the 5 spots, response and cloud clocks) |
 | `js/tour.js` | Walkthrough: the animated 12-step explanation opened from Home |
+| `js/dash.js` | Live dashboard: breathing belt graph and heart rate, straight from the Pico over Bluetooth |
 | `js/accounts.js` | Student passwords |
 | `js/data.js` | Scoring and the tables sent to the Sheet |
 | `js/analysis.js` | Statistics |

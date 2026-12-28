@@ -821,3 +821,14 @@ body.tour-open { overflow: hidden; }
   .tour-words h1 { margin-bottom: 0.7rem; } .tour-words > p { max-width: 60ch; margin-bottom: 0.8rem; } .tour-nav { grid-row: 3; } .tour-dots button { width: 17px; } .tour-dots button.on::before { width: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .tw, .tw-in, .tour-words > *, .t-screen, .tour-bg { transition: none !important; animation: none !important; } }
+
+/* Live dashboard */
+.dash { position: fixed; inset: 0; z-index: 60; background: var(--bg); display: grid; grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr); gap: 14px; padding: 18px clamp(16px, 3vw, 40px); overflow: auto; }
+.dash header { display: flex; align-items: center; gap: 12px 22px; flex-wrap: wrap; } .dash h1 { margin: 0; font-size: 1.6rem; } .ds-btns { margin-left: auto; display: flex; gap: 10px; }
+.ds-link { margin: 0; font-weight: 700; color: var(--ink-2); } .ds-link.ok { color: var(--good); } .ds-link.bad { color: var(--bad); }
+.dash section { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 20px; background: var(--surface); border-radius: 12px; padding: 18px 22px; min-height: 200px; }
+.ds-side { display: flex; flex-direction: column; } .ds-side h2 { margin: 0; font-size: 1.15rem; } .ds-note { margin: auto 0 0; color: var(--ink-2); font-size: 0.95rem; }
+.ds-num { display: flex; align-items: baseline; gap: 8px; font-variant-numeric: tabular-nums; } .ds-num b { font-size: clamp(4rem, 9vw, 6.5rem); line-height: 1.1; font-weight: 800; letter-spacing: -0.03em; } .ds-num span { font-size: 1.4rem; color: var(--ink-2); }
+.ds-belt .ds-num b { color: var(--breath); } .ds-hr .ds-num b { color: var(--hr); }
+.ds-graph { position: relative; min-height: 0; } .ds-graph canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+@media (max-width: 900px) { .dash section { grid-template-columns: 1fr; grid-template-rows: auto minmax(180px, 1fr); } .ds-note { margin-top: 0; } }

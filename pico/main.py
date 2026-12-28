@@ -1,451 +1,571 @@
-"""
-LITTLE LUNGS - Pico W firmware (Bluetooth version)
-MicroPython 1.20 or newer on a Raspberry Pi Pico W. Save on the Pico as main.py.
+# main.py - Two Lungs
+# Raspberry Pi Pico W, MicroPython 1.29
+#
+# What it does:
+#   - reads the slide pot on GP26 (ADC0)
+#   - reads the pulse-ox sensor on I2C0 (GP0 = SDA, GP1 = SCL).
+#     It checks the chip ID and uses the MAX30100 or MAX30102 driver to match.
+#   - works out the heart rate (BPM) while a finger is on the sensor, 0 when there is none
+#   - moves the lung servo on GP15 with your breathing
+#   - prints a status line 10 times a second. The numbers after PPG are the pulse signal:
+#     two-lungs-live.html draws its heart rate and blood oxygen from them
+#   - sends the belt and the heart rate to the tablet app over Bluetooth (name: LittleLungs).
+#     If Bluetooth cannot start, everything else still works.
+#
+# Nothing in here blocks. Each job has its own timer and the main loop just
+# checks which ones are due, so the servo, the slider and the sensor never
+# wait on each other.
 
-What it does
-  * Reads the chest belt and the abdomen belt (slide potentiometers) 50 times a second.
-  * Reads the MAX30100 or MAX30102 heart sensor 100 times a second and finds heart beats.
-  * Labels each paced breath diaphragmatic / thoracic / unclear when the tablet says it ended.
-  * Moves the lung-model servo with the abdomen belt ("mirror") or runs a slow demo.
-  * Talks to the tablet app over Bluetooth Low Energy (Nordic UART service), using the
-    JSON messages in docs/pico-protocol.md, one message per line.
-  * Prints a 1-second table in Thonny's Shell for bench checks.
+from machine import Pin, I2C, ADC, PWM
+import time
+import json
 
-No Wi-Fi is used: the tablet uploads to the cloud over its own internet connection.
+# ============================ TUNE ME ============================
 
-Wiring (change the numbers below if yours differ)
-  Chest belt slide pot   OTA -> GP26 (pin 31)   VCC -> 3V3 (pin 36)   GND -> GND
-  Abdomen belt slide pot OTA -> GP27 (pin 32)   VCC -> 3V3            GND -> GND
-  Heart sensor           SDA -> GP4 (pin 6)     SCL -> GP5 (pin 7)    VIN -> 3V3   GND -> GND
-  Servo                  signal -> GP15 (pin 20); red -> step-down OUT+ (5 V); brown -> OUT- (common GND)
-"""
-import bluetooth
-import machine
-import uasyncio as asyncio
-import ujson
-import utime
-import gc
-import math
-from micropython import const
-
-FW = "2.0-ble"
-NAME = "LittleLungs"
-
-# ---------------------------------------------------------------- settings
-CHEST_PIN = 26          # ADC pin of the chest belt, or None if not fitted
-ABD_PIN = 27            # ADC pin of the abdomen belt, or None if not fitted
-I2C_BUS, SDA_PIN, SCL_PIN = 0, 4, 5
+# --- servo ---
 SERVO_PIN = 15
-SERVO_MIN_US, SERVO_MAX_US = 1000, 2000      # 0 deg and 180 deg; MG995/MG996R accept 1.0-2.0 ms
-SERVO_REST_DEG, SERVO_FULL_DEG = 0, 90        # lung model: relaxed and fully pulled diaphragm
-BELT_SCALE = 1000 / 65535                     # belt values sent as 0-1000
-DIAPHRAGM_SHARE = 0.60   # share of (normalised) movement from the abdomen at or above this = diaphragmatic
-THORACIC_SHARE = 0.40    # at or below this = thoracic; in between = unclear
-MIN_BREATH = 0.5         # chest + abdomen movement below half of one normal breath = too small, rejected
+SERVO_MODE = "follow"         # "follow" = slider drives it, "sweep" = gentle test wiggle, "off" = no pulses
+SERVO_CENTER_US = 1500        # neutral pulse width
+SERVO_SWEEP_US = 150          # +/- around center in sweep mode (bigger = wider wiggle)
+SERVO_SWEEP_PERIOD_MS = 4000  # one full there-and-back
+SERVO_UPDATE_MS = 20          # one update per 50 Hz frame
+SERVO_HARD_MIN_US = 1000      # never go outside these, whatever the mode
+SERVO_HARD_MAX_US = 2000
+FOLLOW_MIN_US = 1000          # pulse when fully breathed out (follow mode)
+FOLLOW_MAX_US = 2000          # pulse when fully breathed in  (follow mode)
+FOLLOW_INVERT = False         # True if the balloon fills when you breathe OUT
+SERVO_DEADBAND_PCT = 12.0     # ignore changes smaller than this (in % of the SERVO travel), stops buzzing
+SERVO_MAX_STEP_US = 40        # biggest pulse change per 20 ms update, lower = slower and smoother
 
-# ---------------------------------------------------------------- heart sensor
-class Heart:
-    """MAX30100 (part 0x11) or MAX30102 (part 0x15) at address 0x57, red + infrared, 100 samples a second."""
-    ADDR = 0x57
+# --- breathing range (follow mode) ---
+# The belt only moves the slider a little, so the code learns the lowest and highest
+# points of your breathing and stretches that small range over the whole servo travel.
+BREATH_MIN_SPAN_PCT = 1.0     # slider movement (in %) that is enough for FULL servo travel.
+                              # lower = more sensitive, but too low and it reacts to noise
+BREATH_FORGET_S = 8           # how fast an old big movement is forgotten (seconds)
 
-    def __init__(self, i2c):
-        self.i2c = i2c
-        part = self.r(0xFF)
-        if part == 0x11:
-            self.kind, self.full = "MAX30100", 65535
-            self.w(0x06, 0x40); utime.sleep_ms(50)
-            self.w(0x02, 0); self.w(0x03, 0); self.w(0x04, 0)
-            self.w(0x07, 0x47)   # high resolution, 100 samples/s, 1600 us
-            self.w(0x09, 0x88)   # red 27.1 mA, IR 27.1 mA
-            self.w(0x06, 0x03)   # SpO2 mode
-        elif part == 0x15:
-            self.kind, self.full = "MAX30102", 262143
-            self.w(0x09, 0x40); utime.sleep_ms(50)
-            self.w(0x04, 0); self.w(0x05, 0); self.w(0x06, 0)
-            self.w(0x08, 0x50)   # average 4, roll over
-            self.w(0x0A, 0x2F)   # 4096 nA, 400/s (100/s after averaging), 411 us
-            self.w(0x0C, 0x24); self.w(0x0D, 0x24)
-            self.w(0x09, 0x03)
+# --- slider ---
+POT_PIN = 26
+POT_AVG_SAMPLES = 64          # reads averaged per update, smooths ADC noise
+POT_PERIOD_MS = 20
+POT_SMOOTH = 0.2              # 0 - 1, lower = smoother but a bit later
+
+# --- pulse-ox sensor ---
+I2C_ID = 0
+SDA_PIN = 0
+SCL_PIN = 1
+I2C_FREQ = 100000             # slow and steady, breadboard jumpers are happier at 100 kHz
+SENSOR_ADDR = 0x57            # same address for MAX30100 and MAX30102
+SENSOR_POLL_MS = 10           # how often we check the FIFO
+SENSOR_RETRY_MS = 2000        # wait between reconnect attempts if the sensor drops out
+
+# MAX30100 (16-bit readings, 0 - 65535). This is the chip your board has.
+LED_CURRENT_30100 = 0x6       # 0x0 - 0xF, 0x6 is about 21 mA. Raise it if the finger reading is weak.
+FINGER_MIN_30100 = 10000      # IR above this = finger on the sensor. Measured on our board: 57 without, 20219 with.
+SWAP_30100 = False            # some boards send red first. True swaps the two channels
+
+# MAX30102 (18-bit readings, much bigger numbers)
+LED_CURRENT_30102 = 0x24      # 0x00 - 0xFF, about 7 mA
+FINGER_MIN_30102 = 50000
+
+# --- output ---
+PRINT_PERIOD_MS = 100         # 10 lines a second, so the graph on the web page looks smooth
+
+# --- Bluetooth link to the tablet app ---
+BLE_ON = True
+BLE_NAME = "LittleLungs"      # the app looks for this name, so don't change it
+BLE_PERIOD_MS = 100           # belt 10 times a second, heart rate twice a second
+FW = "3.0-ble"
+
+# =================================================================
+
+
+def due(now, t):
+    return time.ticks_diff(now, t) >= 0
+
+
+class Servo:
+    def __init__(self, pin):
+        self.pwm = PWM(Pin(pin))
+        self.pwm.freq(50)
+        self.pwm.duty_ns(0)
+        self.us = 0
+
+    def set_us(self, us):
+        us = max(SERVO_HARD_MIN_US, min(SERVO_HARD_MAX_US, int(us)))
+        self.us = us
+        self.pwm.duty_ns(us * 1000)
+
+    def off(self):
+        self.us = 0
+        self.pwm.duty_ns(0)
+
+
+class Slider:
+    def __init__(self, pin):
+        self.adc = ADC(Pin(pin))
+        self.raw = 0
+        self.pct = None               # smoothed position, set by the first update
+
+    def update(self):
+        total = 0
+        for _ in range(POT_AVG_SAMPLES):
+            total += self.adc.read_u16()
+        self.raw = total // POT_AVG_SAMPLES
+        new = self.raw * 100 / 65535
+        if self.pct is None:
+            self.pct = new
         else:
-            raise RuntimeError("part ID 0x{:02X}".format(part))
-
-    def r(self, reg):
-        return self.i2c.readfrom_mem(self.ADDR, reg, 1)[0]
-
-    def w(self, reg, val):
-        self.i2c.writeto_mem(self.ADDR, reg, bytes([val]))
-
-    def samples(self):
-        """All IR values waiting in the sensor's memory (oldest first)."""
-        out = []
-        if self.kind == "MAX30100":
-            n = (self.r(0x02) - self.r(0x04)) & 0x0F
-            if n:
-                b = self.i2c.readfrom_mem(self.ADDR, 0x05, 4 * n)
-                for k in range(0, 4 * n, 4):
-                    out.append((b[k] << 8) | b[k + 1])
-        else:
-            n = (self.r(0x04) - self.r(0x06)) & 0x1F
-            if n:
-                b = self.i2c.readfrom_mem(self.ADDR, 0x07, 6 * n)
-                for k in range(0, 6 * n, 6):
-                    out.append(((b[k + 3] << 16) | (b[k + 4] << 8) | b[k + 5]) & 0x3FFFF)
-        return out
+            self.pct += (new - self.pct) * POT_SMOOTH
 
 
-class BeatFinder:
-    """Heart beats from the infrared signal (photoplethysmography).
-
-    Blood in the fingertip absorbs infrared light, so each beat makes a small dip in the
-    reflected light. Steps: remove the slow baseline (high-pass), smooth (low-pass), flip so
-    beats are peaks, find peaks above half of the recent peak height, at least 0.33 s apart
-    (180 bpm), and turn the gaps between beats into beats per minute."""
-
-    def __init__(self, rate_hz=100, finger_level=0.08, full=65535):
-        self.dt = 1000 / rate_hz
-        self.finger_dc = finger_level * full
-        self.dc = 0.0
-        self.lp = 0.0
-        self.prev = 0.0
-        self.prev2 = 0.0
-        self.peak_h = 0.0
-        self.t = 0.0
-        self.last_beat = None
-        self.gaps = []
-        self.bpm = 0.0
-        self.q = 0.0
-        self.finger = False
-
-    def add(self, ir):
-        self.t += self.dt
-        if self.dc == 0:
-            self.dc = ir
-        self.dc += (ir - self.dc) * 0.02            # baseline, about 0.5 s
-        self.finger = self.dc > self.finger_dc
-        ac = -(ir - self.dc)                          # beats become peaks
-        self.lp += (ac - self.lp) * 0.25              # smoothing
-        x = self.lp
-        self.peak_h *= 0.995                          # slowly forget old peak heights
-        beat = False
-        # prev is a local maximum and tall enough
-        if self.prev > self.prev2 and self.prev >= x and self.prev > 0.5 * self.peak_h and self.prev > 0:
-            if self.last_beat is None or self.t - self.last_beat >= 330:
-                if self.last_beat is not None:
-                    gap = self.t - self.last_beat
-                    if 330 <= gap <= 2000:
-                        self.gaps.append(gap)
-                        self.gaps = self.gaps[-6:]
-                self.last_beat = self.t
-                beat = True
-        self.peak_h = max(self.peak_h, self.prev)
-        self.prev2, self.prev = self.prev, x
-        if self.last_beat is not None and self.t - self.last_beat > 3000:
-            self.gaps = []                            # no beat for 3 s: start again
-        if len(self.gaps) >= 3 and self.finger:
-            g = sorted(self.gaps)
-            med = g[len(g) // 2]
-            mean = sum(self.gaps) / len(self.gaps)
-            sd = (sum((v - mean) ** 2 for v in self.gaps) / len(self.gaps)) ** 0.5
-            self.bpm = 60000 / med
-            self.q = max(0.0, min(1.0, 1 - sd / mean / 0.25)) if self.finger else 0.0
-        else:
-            self.bpm, self.q = 0.0, 0.0
-        return beat
-
-
-class BreathJudge:
-    """Labels one paced breath from how much each belt moved.
-
-    During calibration the student breathes normally; the typical size of a normal breath on
-    each belt is saved, so a loose belt and a tight belt count equally. For each paced breath,
-    each belt's movement (highest minus lowest) is divided by its normal size, and the share
-    coming from the abdomen decides the label."""
+class BreathRange:
+    """Turns the small slider movement of a breath into 0 - 100% of the servo travel."""
 
     def __init__(self):
-        self.base_c = None
-        self.base_a = None
-        self.low_a = None
-        self.cal_c = []
-        self.cal_a = []
-        self.reset_breath()
+        self.lo = None
+        self.hi = None
+        self.pos = 0.0
 
-    def reset_breath(self):
-        self.n = None
-        self.c_lo = self.a_lo = 1e9
-        self.c_hi = self.a_hi = -1e9
+    def update(self, pct):
+        if self.lo is None:
+            self.lo = pct             # start from "breathed out"
+            self.hi = pct + BREATH_MIN_SPAN_PCT
 
-    def calibrate_add(self, c, a):
-        if len(self.cal_c) < 3000:
-            self.cal_c.append(c); self.cal_a.append(a)
+        # Forget slowly: pull both ends toward the slider, but never closer than the minimum
+        # span. Both shrink by the same ratio, so holding your breath doesn't move the servo.
+        if self.hi - self.lo > BREATH_MIN_SPAN_PCT:
+            k = POT_PERIOD_MS / (BREATH_FORGET_S * 1000)
+            self.lo += (pct - self.lo) * k
+            self.hi += (pct - self.hi) * k
 
-    def calibrate_end(self):
-        def spread(v):
-            if len(v) < 20:
-                return None
-            s = sorted(v)
-            return max(5.0, s[int(len(s) * 0.95)] - s[int(len(s) * 0.05)])
-        def low(v):
-            return sorted(v)[int(len(v) * 0.05)] if len(v) >= 20 else None
-        self.base_c, self.base_a = spread(self.cal_c), spread(self.cal_a)
-        self.low_a = low(self.cal_a)          # abdomen fully breathed out: the servo's 0 position
-        self.cal_c, self.cal_a = [], []
+        # Moved past an end? Shift that end right away.
+        if pct < self.lo:
+            self.lo = pct
+        if pct > self.hi:
+            self.hi = pct
 
-    def track(self, c, a):
-        if self.n is None:
+        self.pos = (pct - self.lo) * 100 / (self.hi - self.lo)
+
+
+class PulseOx:
+    """Shared plumbing for the two sensor chips."""
+    name = "?"
+    finger_min = 0
+
+    def __init__(self, i2c, addr=SENSOR_ADDR):
+        self.i2c = i2c
+        self.addr = addr
+
+    def _w(self, reg, val):
+        self.i2c.writeto_mem(self.addr, reg, bytes([val]))
+
+    def _r(self, reg):
+        return self.i2c.readfrom_mem(self.addr, reg, 1)[0]
+
+
+class MAX30100(PulseOx):
+    name = "MAX30100"
+    finger_min = FINGER_MIN_30100
+
+    def begin(self):
+        self._w(0x06, 0x40)          # reset
+        time.sleep_ms(50)            # only blocks on startup / reconnect
+        self._w(0x06, 0x03)          # SpO2 mode (red + IR LEDs)
+        self._w(0x07, 0x47)          # 16-bit hi-res, 100 sps, 1600 us pulse
+        self._w(0x09, (LED_CURRENT_30100 << 4) | LED_CURRENT_30100)  # red | IR current
+        self._w(0x02, 0)             # clear FIFO pointers
+        self._w(0x03, 0)
+        self._w(0x04, 0)
+
+    def read_samples(self):
+        """Every new (red, ir) pair since the last call, oldest first. Also says if some were lost."""
+        lost = self._r(0x03) & 0x0F  # counts samples dropped because the FIFO was full
+        wr = self._r(0x02) & 0x0F
+        rd = self._r(0x04) & 0x0F
+        n = 16 if lost else (wr - rd) & 0x0F
+        if n == 0:
+            return [], False
+        d = self.i2c.readfrom_mem(self.addr, 0x05, n * 4)
+        out = []
+        for i in range(0, n * 4, 4):
+            ir = (d[i] << 8) | d[i + 1]      # this chip sends IR first, then red
+            red = (d[i + 2] << 8) | d[i + 3]
+            out.append((ir, red) if SWAP_30100 else (red, ir))
+        return out, lost > 0
+
+
+class MAX30102(PulseOx):
+    name = "MAX30102"
+    finger_min = FINGER_MIN_30102
+
+    def begin(self):
+        self._w(0x09, 0x40)          # reset
+        time.sleep_ms(50)
+        self._w(0x04, 0)             # clear FIFO pointers
+        self._w(0x05, 0)
+        self._w(0x06, 0)
+        self._w(0x08, 0x00)          # every sample, no averaging, stop when full
+        self._w(0x0A, 0x27)          # 4096 nA range, 100 sps, 411 us pulse (18-bit)
+        self._w(0x0C, LED_CURRENT_30102)   # red LED
+        self._w(0x0D, LED_CURRENT_30102)   # IR LED
+        self._w(0x09, 0x03)          # SpO2 mode (red + IR)
+
+    def read_samples(self):
+        lost = self._r(0x05) & 0x1F
+        wr = self._r(0x04) & 0x1F
+        rd = self._r(0x06) & 0x1F
+        n = 32 if lost else (wr - rd) & 0x1F
+        if n == 0:
+            return [], False
+        d = self.i2c.readfrom_mem(self.addr, 0x07, n * 6)
+        out = []
+        for i in range(0, n * 6, 6):
+            red = ((d[i] << 16) | (d[i + 1] << 8) | d[i + 2]) & 0x3FFFF
+            ir = ((d[i + 3] << 16) | (d[i + 4] << 8) | d[i + 5]) & 0x3FFFF
+            out.append((red, ir))
+        return out, lost > 0
+
+
+class HeartRate:
+    """Heart rate from the infrared light. Every heartbeat changes the light a little, so the
+    signal is compared with itself shifted in time: the shift that matches best is one beat.
+    The work is cut into small steps, one per main loop, so the servo never waits for it."""
+    RATE = 25                          # samples per second used here
+    KEEP = 150                         # 6 seconds of signal
+
+    def __init__(self):
+        self.reset()
+
+    def reset(self):
+        self.x = []
+        self.skip = 12                 # ignore the first half second, the finger is still settling
+        self.pair = None
+        self.results = []
+        self.misses = 0
+        self.fresh = 0
+        self.job = None
+        self.bpm = 0                   # 0 = nothing to show
+
+    def add(self, v):                  # called 50 times a second
+        if self.pair is None:
+            self.pair = v
             return
-        self.c_lo = min(self.c_lo, c); self.c_hi = max(self.c_hi, c)
-        self.a_lo = min(self.a_lo, a); self.a_hi = max(self.a_hi, a)
+        v += self.pair
+        self.pair = None
+        if self.skip:
+            self.skip -= 1
+            return
+        self.x.append(v)
+        if len(self.x) > self.KEEP:
+            self.x.pop(0)
+        self.fresh += 1
 
-    def judge(self, two_belts):
-        c_amp = max(0.0, self.c_hi - self.c_lo)
-        a_amp = max(0.0, self.a_hi - self.a_lo)
-        out = {"type": "breath", "n": self.n, "chest_amp": round(c_amp, 1), "abd_amp": round(a_amp, 1)}
-        if not two_belts:
-            out.update(label="unclear", conf=0.0, rejected=True, note="one belt fitted")
-            return out
-        bc = self.base_c or 20.0
-        ba = self.base_a or 20.0
-        cn, an = c_amp / bc, a_amp / ba
-        share = an / (an + cn) if an + cn > 0 else 0.5
-        label = "diaphragmatic" if share >= DIAPHRAGM_SHARE else "thoracic" if share <= THORACIC_SHARE else "unclear"
-        rejected = (cn + an) < MIN_BREATH
-        out.update(label="unclear" if rejected else label, conf=round(min(0.99, 0.5 + abs(share - 0.5)), 2),
-                   rejected=rejected, share=round(share, 3))
-        return out
+    def step(self):
+        if self.job is None:
+            if self.fresh >= self.RATE and len(self.x) >= 90:   # once a second
+                self.fresh = 0
+                self.job = self._work(self.x[:])
+            return
+        try:
+            next(self.job)
+        except StopIteration:
+            self.job = None
+
+    def _work(self, x):
+        # 1. keep only the heartbeat: take away the slow part (average of about one second)
+        n = len(x)
+        base = x[0]
+        c = [0]
+        for v in x:
+            c.append(c[-1] + v - base)
+        yield
+        y = []
+        for i in range(13, n - 13):
+            y.append((c[i + 3] - c[i - 2] + c[i + 2] - c[i - 1]) / 8 - (c[i + 13] - c[i - 12]) / 25)
+        yield
+        n = len(y)
+        if max(y) - min(y) > base * 0.12:      # far too big for a heartbeat: the finger moved
+            self._done(None)
+            return
+
+        # 2. compare the signal with itself, one shift per step
+        lo = 7                                 # 25 * 60 / 7  = 214 BPM
+        hi = min(38, int(n * 0.55))            # 25 * 60 / 38 = 39 BPM
+        m = []
+        for k in range(lo, hi + 1):
+            xy = xx = yy = 0.0
+            for i in range(n - k):
+                a = y[i]
+                b = y[i + k]
+                xy += a * b
+                xx += a * a
+                yy += b * b
+            m.append(xy / ((xx * yy) ** 0.5 or 1))
+            yield
+
+        # 3. the first strong peak is one beat
+        peaks = [j for j in range(1, len(m) - 1) if m[j] >= m[j - 1] and m[j] > m[j + 1]]
+        if not peaks:
+            self._done(None)
+            return
+        best = max([m[j] for j in peaks])
+        if best < (0.75 if n < 110 else 0.6):  # no clear repeating beat
+            self._done(None)
+            return
+        for j in peaks:
+            if m[j] > best * 0.85:
+                break
+        shift = lo + j + (m[j - 1] - m[j + 1]) / (2 * (m[j - 1] - 2 * m[j] + m[j + 1]))
+        self._done(self.RATE * 60 / shift)
+
+    def _done(self, bpm):
+        if bpm is None:
+            self.misses += 1
+            if self.misses >= 4:
+                self.results = []
+                self.bpm = 0
+            return
+        self.misses = 0
+        self.results = self.results[-4:] + [bpm]
+        mid = sorted(self.results)[len(self.results) // 2]
+        agree = len([v for v in self.results if abs(v - mid) < 6])
+        if agree < 3 or agree < len(self.results) - 1:
+            self.bpm = 0                       # results that jump around are noise, not a pulse
+        elif abs(mid - self.bpm) >= 1.5:         # hold the number steady
+            self.bpm = round(mid)
 
 
-# ---------------------------------------------------------------- Bluetooth (Nordic UART service)
-_IRQ_CONNECT = const(1)
-_IRQ_DISCONNECT = const(2)
-_IRQ_WRITE = const(3)
-_IRQ_MTU = const(21)
-_UART = bluetooth.UUID("6E400001-B5A3-F393-E0A9-E50E24DCCA9E")
-_TX = (bluetooth.UUID("6E400003-B5A3-F393-E0A9-E50E24DCCA9E"), 0x0002 | 0x0010)   # read, notify
-_RX = (bluetooth.UUID("6E400002-B5A3-F393-E0A9-E50E24DCCA9E"), 0x0004 | 0x0008)   # write (with/without response)
+class TabletLink:
+    """Bluetooth Low Energy (Nordic UART service). One JSON message per line, cut into small
+    packets that the app joins again. Sending never waits, so the servo is not held up."""
 
-
-class Link:
-    """Bluetooth link to the tablet. Messages are JSON lines; long lines are split into
-    pieces that fit one Bluetooth packet, and the app joins them again."""
-
-    def __init__(self, on_message):
-        self.on_message = on_message
+    def __init__(self):
+        import bluetooth
+        uuid = bluetooth.UUID("6E400001-B5A3-F393-E0A9-E50E24DCCA9E")
+        tx = (bluetooth.UUID("6E400003-B5A3-F393-E0A9-E50E24DCCA9E"), 0x0002 | 0x0010)   # read, notify
+        rx = (bluetooth.UUID("6E400002-B5A3-F393-E0A9-E50E24DCCA9E"), 0x0004 | 0x0008)   # write
+        self.conn = None
+        self.chunk = 20
+        self.hello = False
+        self.pings = 0
+        self.inbox = b""
+        self.k = 0
         self.ble = bluetooth.BLE()
         self.ble.active(True)
         try:
-            self.ble.config(gap_name=NAME)
+            self.ble.config(gap_name=BLE_NAME)
             self.ble.config(mtu=247)
         except Exception:
             pass
-        ((self.tx, self.rx),) = self.ble.gatts_register_services(((_UART, (_TX, _RX)),))
+        ((self.tx, self.rx),) = self.ble.gatts_register_services(((uuid, (tx, rx)),))
         self.ble.gatts_set_buffer(self.rx, 256, True)
-        self.ble.irq(self.irq)
-        self.conn = None
-        self.chunk = 20
-        self.inbox = b""
-        self.just_connected = False
-        self.advertise()
+        self.ble.irq(self._irq)
+        name = BLE_NAME.encode()
+        self.adv = bytes([2, 0x01, 0x06, len(name) + 1, 0x09]) + name
+        self.resp = bytes([17, 0x07]) + bytes(uuid)
+        self._advertise()
 
-    def advertise(self):
-        name = NAME.encode()
-        adv = bytes([2, 0x01, 0x06]) + bytes([len(name) + 1, 0x09]) + name
-        uid = bytes(_UART)
-        resp = bytes([len(uid) + 1, 0x07]) + uid
-        self.ble.gap_advertise(100_000, adv_data=adv, resp_data=resp)
+    def _advertise(self):
+        self.ble.gap_advertise(100000, adv_data=self.adv, resp_data=self.resp)
 
-    def irq(self, event, data):
-        if event == _IRQ_CONNECT:
+    def _irq(self, event, data):
+        if event == 1:                         # tablet connected
             self.conn = data[0]
             self.chunk = 20
-            self.just_connected = True
-        elif event == _IRQ_DISCONNECT:
+            self.hello = True
+        elif event == 2:                       # tablet gone: be visible again
             self.conn = None
-            self.advertise()
-        elif event == _IRQ_WRITE:
+            self._advertise()
+        elif event == 3:                       # message from the tablet
             self.inbox += self.ble.gatts_read(self.rx)
             while b"\n" in self.inbox:
                 line, self.inbox = self.inbox.split(b"\n", 1)
-                try:
-                    self.on_message(ujson.loads(line))
-                except Exception:
-                    pass
+                if b'"ping"' in line:          # the servo already follows the belt by itself,
+                    self.pings += 1            # so ping is the only message that needs an answer
             if len(self.inbox) > 512:
                 self.inbox = b""
-        elif event == _IRQ_MTU:
+        elif event == 21:                      # bigger packets agreed
             self.chunk = max(20, data[1] - 3)
 
-    def send(self, obj, important=False):
+    def send(self, obj):
         if self.conn is None:
-            return False
-        data = (ujson.dumps(obj) + "\n").encode()
-        for i in range(0, len(data), self.chunk):
-            part = data[i:i + self.chunk]
-            for attempt in range(20 if important else 1):
-                try:
-                    self.ble.gatts_notify(self.conn, self.tx, part)
-                    break
-                except OSError:
-                    if not important:
-                        return False
-                    utime.sleep_ms(5)
-            else:
-                return False
-        return True
-
-
-# ---------------------------------------------------------------- the station
-class Station:
-    def __init__(self):
-        self.chest = machine.ADC(CHEST_PIN) if CHEST_PIN is not None else None
-        self.abd = machine.ADC(ABD_PIN) if ABD_PIN is not None else None
-        self.c = self.a = 0.0
-        self.heart = None
+            return
+        data = (json.dumps(obj) + "\n").encode()
         try:
-            self.heart = Heart(machine.I2C(I2C_BUS, sda=machine.Pin(SDA_PIN), scl=machine.Pin(SCL_PIN), freq=400_000))
+            for i in range(0, len(data), self.chunk):
+                self.ble.gatts_notify(self.conn, self.tx, data[i:i + self.chunk])
+        except OSError:
+            pass                               # radio busy: skip this one, the next is 0.1 s away
+
+    def update(self, pct, bpm, finger, sensor_ok):
+        if self.conn is None:
+            return
+        if self.hello:
+            self.hello = False
+            self.k = 0
+            self.send({"type": "hello", "fw": FW})
+        if self.pings:
+            self.pings = 0
+            self.send({"type": "pong", "fw": FW})
+        belt = round(pct * 10, 2)              # 0 - 1000, the app's scale
+        self.send({"type": "belts", "c": 0, "a": belt})
+        if self.k % 5 == 0:
+            self.send({"type": "hr", "bpm": bpm, "q": 1 if bpm else 0})
+        if self.k % 10 == 0:
+            self.send({"type": "status", "hr_ok": sensor_ok, "finger": finger, "chest": 0, "abd": belt,
+                       "belts_ok": 2 < pct < 98})
+        self.k += 1
+
+
+def detect_sensor(i2c):
+    """Read the chip ID and hand back the matching driver. Raises OSError if it's neither."""
+    pid = i2c.readfrom_mem(SENSOR_ADDR, 0xFF, 1)[0]
+    if pid == 0x11:
+        return MAX30100(i2c)
+    if pid == 0x15:
+        return MAX30102(i2c)
+    raise OSError("unknown part ID 0x%02x" % pid)
+
+
+def sweep_us(elapsed_ms):
+    # triangle wave, center -> one side -> other side -> center
+    phase = elapsed_ms % SERVO_SWEEP_PERIOD_MS
+    half = SERVO_SWEEP_PERIOD_MS // 2
+    f = phase / half if phase < half else (SERVO_SWEEP_PERIOD_MS - phase) / half
+    return SERVO_CENTER_US + (2 * f - 1) * SERVO_SWEEP_US
+
+
+def main():
+    led = Pin("LED", Pin.OUT)          # blinks with each print, so you can see the loop is alive
+    slider = Slider(POT_PIN)
+    breath = BreathRange()
+    servo = Servo(SERVO_PIN)
+    i2c = I2C(I2C_ID, sda=Pin(SDA_PIN), scl=Pin(SCL_PIN), freq=I2C_FREQ)
+
+    follow_pct = None                  # last breath position (0 - 100%) the servo accepted
+    cur_us = None                      # where the servo pulse currently is
+
+    sensor = None
+    sensor_ok = False
+    last_err = ""
+    errors = 0
+    red = ir = 0
+    finger = False
+    heart = HeartRate()
+    half = None                        # first sample of a pair, waiting for the second
+    ppg = []                           # pulse samples for the web page, 50 per second
+    ppg_gap = True                     # tells the page that samples are missing before these
+
+    tablet = None
+    if BLE_ON:
+        try:
+            tablet = TabletLink()
+            print("Bluetooth on, name:", BLE_NAME)
         except Exception as e:
-            print("[HEART] not found:", e)
-        self.beats = BeatFinder(full=self.heart.full if self.heart else 65535)
-        self.judge = BreathJudge()
-        self.mode = "idle"
-        self.phase = "rest"
-        self.mirror = False
-        self.demo_until = 0
-        self.demo_start = 0
-        self.pwm = machine.PWM(machine.Pin(SERVO_PIN))
-        self.pwm.freq(50)
-        self.servo_deg = SERVO_REST_DEG
-        self.servo_ms = []           # belt reading to servo command, ms
-        self.outbox = []             # important messages waiting to be sent
-        self.link = Link(self.command)
-        self.set_servo(SERVO_REST_DEG)
+            print("Bluetooth could not start:", e)
 
-    # -------- servo
-    def set_servo(self, deg):
-        deg = max(0, min(180, deg))
-        self.servo_deg = deg
-        self.pwm.duty_ns(int((SERVO_MIN_US + (SERVO_MAX_US - SERVO_MIN_US) * deg / 180) * 1000))
+    start = time.ticks_ms()
+    t_pot = t_servo = t_sensor = t_print = t_ble = start
 
-    def belt_for_servo(self):
-        """Abdomen belt as 0-1 between the student's calibrated low and high (or the full range)."""
-        v = self.a if self.abd else self.c
-        lo, span = 0.0, 1000.0
-        if self.judge.base_a and self.judge.low_a is not None and self.abd:
-            lo, span = self.judge.low_a, self.judge.base_a * 1.5
-        return max(0.0, min(1.0, (v - lo) / span)) if span > 0 else 0.0
-
-    # -------- messages from the tablet
-    def command(self, m):
-        t = m.get("type")
-        if t == "ping":
-            self.outbox.append({"type": "pong", "fw": FW})
-        elif t == "mode":
-            new = m.get("mode", "idle")
-            if self.mode == "calibrate" and new != "calibrate":
-                self.judge.calibrate_end()
-            self.mode = new
-        elif t == "pace":
-            ph, n = m.get("phase"), m.get("breath")
-            if self.phase == "out" and ph != "out" and self.judge.n is not None and self.mode == "trial":
-                self.outbox.append(self.judge.judge(self.chest is not None and self.abd is not None))
-                self.judge.reset_breath()
-            if ph == "in" and n is not None:
-                self.judge.reset_breath()
-                self.judge.n = n
-            self.phase = ph
-        elif t == "mirror":
-            self.mirror = bool(m.get("on"))
-            if not self.mirror:
-                self.set_servo(SERVO_REST_DEG)
-        elif t == "demo":
-            self.demo_start = utime.ticks_ms()
-            self.demo_until = utime.ticks_add(self.demo_start, 4 * 8000)
-
-    # -------- 50 times a second
-    def sample(self):
-        t0 = utime.ticks_us()
-        if self.chest:
-            self.c += (self.chest.read_u16() * BELT_SCALE - self.c) * 0.5
-        if self.abd:
-            self.a += (self.abd.read_u16() * BELT_SCALE - self.a) * 0.5
-        if self.mode == "calibrate":
-            self.judge.calibrate_add(self.c, self.a)
-        self.judge.track(self.c, self.a)
-        if self.heart:
-            try:
-                for ir in self.heart.samples():
-                    self.beats.add(ir)
-            except OSError:
-                pass
-        now = utime.ticks_ms()
-        if utime.ticks_diff(self.demo_until, now) > 0:
-            x = (utime.ticks_diff(now, self.demo_start) % 8000) / 8000     # 4 s in, 4 s out
-            self.set_servo(SERVO_REST_DEG + (SERVO_FULL_DEG - SERVO_REST_DEG) * (0.5 - 0.5 * math.cos(2 * math.pi * x)))
-        elif self.mirror:
-            target = SERVO_REST_DEG + (SERVO_FULL_DEG - SERVO_REST_DEG) * self.belt_for_servo()
-            self.set_servo(self.servo_deg + (target - self.servo_deg) * 0.35)
-            self.servo_ms.append(utime.ticks_diff(utime.ticks_us(), t0) / 1000)
-            self.servo_ms = self.servo_ms[-50:]
-
-    def belts_ok(self):
-        vals = [v for v, on in ((self.c, self.chest), (self.a, self.abd)) if on]
-        return bool(vals) and all(20 < v < 980 for v in vals)
-
-    def status(self):
-        return {"type": "status", "hr_ok": self.heart is not None, "finger": self.beats.finger,
-                "chest": round(self.c, 1), "abd": round(self.a, 1), "belts_ok": self.belts_ok()}
-
-
-async def sampler(st):
-    while True:
-        st.sample()
-        await asyncio.sleep_ms(20)
-
-
-async def sender(st):
-    k = 0
-    while True:
-        link = st.link
-        if link.just_connected:
-            link.just_connected = False
-            link.send({"type": "hello", "fw": FW}, True)
-            link.send(st.status(), True)
-        while st.outbox:
-            link.send(st.outbox.pop(0), True)
-        link.send({"type": "belts", "c": round(st.c, 1), "a": round(st.a, 1)})
-        if k % 5 == 0:
-            link.send({"type": "hr", "bpm": round(st.beats.bpm, 1), "q": round(st.beats.q, 2)})
-        if k % 10 == 0:
-            link.send(st.status())
-        if k % 50 == 0 and st.mirror and st.servo_ms:
-            link.send({"type": "servo", "latency_ms": round(sum(st.servo_ms) / len(st.servo_ms), 1)})
-        k += 1
-        await asyncio.sleep_ms(100)          # belts 10 times a second
-
-
-async def bench_log(st):
-    n = 0
-    while True:
-        if n % 15 == 0:
-            print("TIME  | LINK | MODE      | CHEST | ABD   | FINGER | BPM   | Q    | SERVO | RAM")
-        print("{:4d}s | {:4} | {:9} | {:5.0f} | {:5.0f} | {:6} | {:5.1f} | {:4.2f} | {:5.1f} | {}".format(
-            n, "on" if st.link.conn is not None else "--", st.mode, st.c, st.a, "yes" if st.beats.finger else "no",
-            st.beats.bpm, st.beats.q, st.servo_deg, gc.mem_free()))
-        n += 1
-        gc.collect()
-        await asyncio.sleep_ms(1000)
-
-
-async def main():
-    print("Little Lungs Pico W firmware", FW, "- advertising as", NAME)
-    st = Station()
-    print("Heart sensor:", st.heart.kind if st.heart else "none")
-    asyncio.create_task(sampler(st))
-    asyncio.create_task(sender(st))
-    await bench_log(st)
-
-
-if __name__ == "__main__":
     try:
-        asyncio.run(main())
-    except KeyboardInterrupt:
-        print("Stopped.")
+        while True:
+            now = time.ticks_ms()
+
+            # --- slider ---
+            if due(now, t_pot):
+                slider.update()
+                breath.update(slider.pct)
+                t_pot = time.ticks_add(now, POT_PERIOD_MS)
+
+            # --- servo ---
+            if due(now, t_servo):
+                if SERVO_MODE == "off":
+                    servo.off()
+                elif SERVO_MODE == "follow":
+                    # only accept a new position once it has moved past the deadband,
+                    # but always let it reach the two ends
+                    pos = 100 - breath.pos if FOLLOW_INVERT else breath.pos
+                    if (follow_pct is None or abs(pos - follow_pct) >= SERVO_DEADBAND_PCT
+                            or pos <= 0 or pos >= 100):
+                        follow_pct = pos
+                    target = FOLLOW_MIN_US + (FOLLOW_MAX_US - FOLLOW_MIN_US) * follow_pct / 100
+                    if cur_us is None:
+                        cur_us = target
+                    cur_us += max(-SERVO_MAX_STEP_US, min(SERVO_MAX_STEP_US, target - cur_us))
+                    servo.set_us(cur_us)
+                else:
+                    servo.set_us(sweep_us(time.ticks_diff(now, start)))
+                t_servo = time.ticks_add(now, SERVO_UPDATE_MS)
+
+            # --- pulse-ox sensor ---
+            if due(now, t_sensor):
+                if sensor_ok:
+                    try:
+                        new, lost = sensor.read_samples()
+                        if lost:
+                            heart.reset()
+                            ppg = []
+                            half = None
+                            ppg_gap = True
+                        for red, ir in new:
+                            if half is None:
+                                half = (red, ir)
+                            else:              # add two neighbours: 100 -> 50 per second, less noise
+                                ppg.append("%d,%d" % (half[0] + red, half[1] + ir))
+                                heart.add(half[1] + ir)
+                                half = None
+                        if new:
+                            finger = ir >= sensor.finger_min
+                            if not finger:
+                                heart.reset()      # no finger: BPM goes back to 0
+                        t_sensor = time.ticks_add(now, SENSOR_POLL_MS)
+                    except OSError as e:
+                        errors += 1
+                        last_err = str(e)
+                        sensor_ok = False
+                        finger = False
+                        heart.reset()
+                        t_sensor = time.ticks_add(now, SENSOR_RETRY_MS)
+                else:
+                    try:
+                        sensor = detect_sensor(i2c)
+                        sensor.begin()
+                        sensor_ok = True
+                        ppg = []
+                        half = None
+                        ppg_gap = True
+                        t_sensor = time.ticks_add(now, SENSOR_POLL_MS)
+                    except OSError as e:
+                        last_err = str(e)
+                        t_sensor = time.ticks_add(now, SENSOR_RETRY_MS)
+
+            heart.step()                   # one small piece of the heart rate work
+
+            # --- Bluetooth to the tablet ---
+            if tablet and due(now, t_ble):
+                tablet.update(slider.pct, heart.bpm, finger, sensor_ok)
+                t_ble = time.ticks_add(now, BLE_PERIOD_MS)
+
+            # --- serial output ---
+            if due(now, t_print):
+                led.toggle()
+                if sensor_ok:
+                    sens = "%s RED %6d  IR %6d  %s" % (
+                        sensor.name, red, ir, "finger" if finger else "no finger")
+                else:
+                    sens = "sensor setup failed: %s" % last_err
+                servo_txt = "%4dus" % servo.us if servo.us else " off "
+                print("POT %5d (%6.2f%%) | RANGE %4.1f-%4.1f%% | BREATH %3d%% | SERVO %s | %s | BPM %3d | read errs %d | PPG%s %s"
+                      % (slider.raw, slider.pct, breath.lo, breath.hi, breath.pos, servo_txt, sens, heart.bpm, errors,
+                         "!" if ppg_gap else "", ";".join(ppg)))
+                ppg = []
+                ppg_gap = False
+                t_print = time.ticks_add(now, PRINT_PERIOD_MS)
+
+            time.sleep_ms(1)           # tiny breather, keeps the loop from hammering the CPU
+    finally:
+        servo.off()                    # Ctrl-C or a crash stops the pulses
+
+
+main()
